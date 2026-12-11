@@ -1,0 +1,9 @@
+# Keep GitHub-only and dev-time files out of "git archive" / ZIP downloads, so they match the WordPress.org package.
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.github export-ignore
+/README.md export-ignore
+/composer.json export-ignore
+/composer.lock export-ignore
+/docs export-ignore
+/tests export-ignore
