@@ -1,0 +1,190 @@
+# Honeill QR Codes: architecture
+
+- **Stage:** Architecture (approved 2026-12-11) · **Last updated:** 2026-12-11
+- **Requirements:** [requirements.md](requirements.md) · **Decisions:** [0001 library and bundling](decisions/0001-qr-library-and-bundling.md), [0002 scan redirect and tracking](decisions/0002-scan-redirect-and-tracking.md)
+- **Standard:** workspace `docs/wordpress-plugin-standard.md`
+
+Approved 2026-12-11, together with both ADRs. Scaffolding is next.
+
+## Overview
+
+```
+ Editor (block / shortcode / admin screen)
+        │ content + style options
+        ▼
+ Payload::build()  ──▶  "WIFI:T:WPA;S:…;;", "BEGIN:VCARD…", URL + UTM, …
+        │
+        ▼
+ Renderer  (chillerlan/php-qrcode 6, prefixed by Strauss)
+   ├─ svg()   ──▶ inline SVG on the front end, SVG download        (no extension needed)
+   ├─ png()   ──▶ PNG download at print size                       (GD, or Imagick)
+   └─ check() ──▶ raster + decode, contrast, logo and size rules   (GD, or Imagick)
+        │
+ Managed codes (private CPT honeill_qr) ── tracked ──▶ /qr/<slug>
+                                                        │ 302, no-store
+                                                        ▼
+                                  scans table +1 (code, day) ──▶ destination + UTM
+```
+
+## Files
+
+```
+honeill-qr-codes.php            bootstrap, header, hooks, requirements check
+includes/payload.php            content types → QR payload strings (pure functions)
+includes/renderer.php           SVG, PNG, logo, scannability check, cache
+includes/codes.php              CPT honeill_qr, meta, slug rules
+includes/redirect.php           /qr/<slug> rewrite, counting, Site Health clash check
+includes/reports.php            admin list columns, per-code chart, dashboard widget, CSV
+includes/rest.php               preview and download routes
+includes/block.php              block registration, render callback, shortcode
+includes/admin.php              settings (UTM defaults, GA4 event), downloads, Diagnostics tab, Plugins-screen Settings link
+includes/cli.php                wp honeill-qr generate | stats | diagnostics
+includes/logger.php, telemetry.php   shared files (prefixed)
+blocks/qr-code/                 block.json, index.js, index.asset.php, view.js (GA4 only)
+vendor-prefixed/                Strauss output, committed (see ADR 0001)
+composer.json, composer.lock    dev-time only; not shipped
+tests/run.php
+```
+
+The JavaScript is plain, hand-written ES5 using `wp.element.createElement`, the same as the City add-on, so there's no JS build step.
+
+## Requirements check
+
+The plugin header says `Requires PHP: 8.2` and `Requires at least: 6.5`, so WordPress refuses to activate it on older PHP. On top of that, the bootstrap checks for `ext-mbstring`, without which it shows a notice and loads nothing. Without GD or Imagick, it still works for SVG output. PNG downloads and the decode check are then unavailable, and Site Health says why.
+
+## Payloads (F3)
+
+`Payload::build(string $type, array $fields): string` is a set of pure functions, which makes them the bulk of the unit tests.
+
+| Type | Payload | Notes |
+|---|---|---|
+| page, url | `https://…` + UTM (F10) | `wp_http_validate_url`; http/https only |
+| text | as entered | length capped so it fits version 40 at the chosen error correction |
+| wifi | `WIFI:T:WPA;S:<ssid>;P:<pass>;H:<hidden>;;` | escape `\ ; , : "` with `\`; T is WPA, WEP or nopass |
+| vcard | vCard 3.0, CRLF line endings | escape `, ; \` and newlines; folding is unnecessary (scanners accept long lines) |
+| email | `mailto:a@b?subject=…&body=…` | `is_email`; parameters `rawurlencode`d |
+| phone | `tel:+44…` | digits, `+`, spaces stripped |
+| sms | `SMSTO:<number>:<message>` | widest scanner support |
+| map | `geo:<lat>,<lng>` | lat −90..90, lng −180..180 |
+| event | `BEGIN:VEVENT…END:VEVENT` | UTC times (`…Z`), escape per RFC 5545 |
+
+Wi-Fi passwords live only in the code's post meta and the payload. They're excluded from logs (the logger's redaction list gains `password` and `pass`), from CSV exports and REST responses, and from the `wp honeill-qr` output.
+
+## Rendering (F1, F4, F5, F7)
+
+**SVG** uses `QRMarkupSVG` with `drawLightModules` off and a single background `<rect>`. Measured on a 41-character URL at error correction H: 12 KB raw and 1.7 KB gzipped for square modules, 37 KB and 2.1 KB for dots. Leaving the light modules in would make the dots version 111 KB, which is why they're off.
+
+**Styling** covers:
+- foreground and background colours (`moduleValues`);
+- an optional linear gradient (an SVG `<linearGradient>` in `svgDefs`, filled by URL);
+- module shape: square, rounded (connected paths) or dots (`drawCircularModules`);
+- finder "eyes" always kept square or rounded via `keepAsSquare`, because they matter most for detection;
+- quiet zone of 2 to 6 modules, default 4.
+
+**Logo:**
+- `addLogoSpace` clears the centre modules. The logo is resized with `wp_get_image_editor` (to at most 256 px) and embedded as a base64 `<image>`, so a downloaded SVG is self-contained.
+- A logo forces error correction H.
+- The logo's width is capped at 25% of the code's width. Measured: a logo covering 24% at H decodes; 32% at L doesn't.
+
+**PNG** comes from GD (`QRGdImagePNG`), or Imagick if GD is missing, with the logo composited in. Download sizes are 2, 5 and 10 cm at 300 dpi (236, 591 and 1,181 px), plus a custom size. Each download goes through a nonce- and capability-checked `admin-post` handler (managed codes) or the REST route (block), and is sent as an attachment. Nothing is written to the uploads folder.
+
+**Accessibility (F13):**
+- Every SVG gets `role="img"` and an `aria-label` (the editor's alt text, or a sensible default such as "QR code: link to Summer menu").
+- An optional visible caption shows the destination as a real link, or the text, contact or event details as text, so the code is never the only route to the content.
+- For Wi-Fi codes, the caption never shows the password unless the editor ticks "Show password".
+
+**Cache.** Output is cached in the object cache under `sha256(plugin version, payload, options)`. Managed codes also keep their SVG in post meta, regenerated on save. Without a persistent object cache, an inline code costs about 10 ms to render, and full-page caching covers repeat visits.
+
+## Scannability check (F6)
+
+The editor shows warnings as the options change. The final gate runs on save and on download.
+
+1. **Contrast:** WCAG relative luminance contrast between foreground and background below 4:1 is a warning, below 3:1 an error. A light-on-dark code is a warning, because some scanners don't handle inverted codes. Gradients are checked at both end colours.
+2. **Logo:** wider than 25% of the code is an error; above 20% is a warning.
+3. **Printed size:** the module size is the print width divided by the module count. Below 0.5 mm is a warning ("too dense for this size: shorten the content or print larger").
+4. **Decode:** the code is rendered to a raster with its logo and colours, then read back with the library's decoder. If the result doesn't match the payload exactly, that's an error. This proved itself in a spike: it read a plain code and a 24% logo at H correctly, and rejected a 32% logo at L and a low-contrast code, in about 60 ms each.
+
+Errors block saving a managed code and producing a download, with a plain-language reason. The block shows the same messages as editor notices and still renders, because a draft may be mid-edit.
+
+## Managed codes (F8)
+
+`honeill_qr` is a private post type: `public` and `publicly_queryable` false, `show_ui` true, menu under Tools → QR Codes, `capability_type` `post` mapped to `edit_posts` for editing and `manage_options` for settings. The title is the code's name. Meta, all prefixed `_honeill_qr_`:
+- `type`, `fields` (the type's fields as an array), `style`;
+- `tracked`, `slug`, `destination`, `utm` (overrides);
+- `svg` and `svg_hash` (the cache).
+
+**Slugs** are lowercase `a-z0-9-`, 3 to 64 characters, and unique across codes; they're validated on save. A slug can't be changed once a code has scans, because it's printed on paper.
+
+A block or shortcode can reference a managed code by ID (`codeId`), in which case it renders the stored code and ignores its own options. The block's "Track scans" toggle creates a managed code from the block's current options, titled after the post, and stores its ID in the block (resolved question 2).
+
+## Scan redirect (F9, F10, F12): see ADR 0002
+
+- **Rewrite rule:** `^qr/([a-z0-9-]{3,64})/?$` → `index.php?honeill_qr=$1`, registered on `init` and flushed on activation, deactivation and on demand from Diagnostics.
+- **Handling:** on `parse_request` (before the main query), the code is looked up by slug through an indexed meta query, cached in the object cache.
+- **If it can't redirect:** an unknown, trashed or untracked slug gets a 404 with the theme's template.
+- **Counting:** `INSERT … ON DUPLICATE KEY UPDATE scans = scans + 1` into `{prefix}honeill_qr_codes_scans (code_id, day, scans)` with primary key `(code_id, day)`. The day is the site's local date, so the reports match the site's clock.
+- **What isn't counted:** `HEAD` requests and well-known link-preview and crawler user agents (Slackbot, facebookexternalhit, WhatsApp, Twitterbot, LinkedInBot, Googlebot, bingbot, Applebot). They get the redirect but no count. The user agent is checked in memory and never stored.
+- **Response:** `302` to the destination with UTM applied, `Cache-Control: no-store, max-age=0`, `X-Robots-Tag: noindex`, and `DONOTCACHEPAGE` defined for caching plugins that honour it.
+- **Destinations:** only ever read from the code's saved meta, never from the request. Allowed schemes are `http`, `https`, `mailto`, `tel`, `sms` and `geo`. Destinations are validated on save, and URLs get `wp_http_validate_url`. Redirects use `wp_redirect` (not `wp_safe_redirect`), because a saved off-site destination is deliberate; the protection is that only editors set it.
+- **UTM (F10):** site-wide defaults `utm_source` (the site name, slugified), `utm_medium=qr` and `utm_campaign` (empty). Each code can override them and adds `utm_content=<slug>`. Existing query parameters are kept; UTM keys already in the URL win.
+- **GA4 event (F12):** if the destination is on the site's own host and the setting is on, `view.js` (enqueued site-wide, about 0.5 KB, only when the setting is on) reads `utm_medium=qr` and `utm_content` on page load. If consent allows (`wp_has_consent('statistics')`, or no consent plugin), it pushes `{event: 'qr_scan', qr_code: '<slug>'}` once per page load. No cookies or storage are used, and caches still work because page caches ignore UTM parameters.
+- **Site Health:** a clash check warns if a page, post or term has the `qr` slug, or if another rewrite rule matches `qr/…`. It also checks that a test request to `/qr/<missing>` returns the plugin's 404 and not a cached 200.
+
+## Reporting (F11)
+
+- **Codes list:** columns for type, tracked URL, scans in the last 30 days and the total.
+- **Edit screen:** a 90-day daily chart as an accessible SVG bar chart with a data table beneath; no chart library.
+- **Dashboard widget:** total scans over the last 7 and 30 days, and the top five codes.
+- **CSV export:** code, slug, day, scans; nonce- and capability-checked. Values starting with `= + - @` are prefixed with `'` against CSV injection.
+- **Retention:** daily rows are kept indefinitely, because they're tiny: one row per code per day with scans.
+
+## PHP, REST and CLI (F14, F15)
+
+- **PHP:** `honeill_qr_codes_svg( string|array $data, array $args = array() ): string`. A string is treated as raw text, an array as `['type' => …, …fields]`. It returns an empty string, and logs, on failure.
+- **REST:** `POST honeill-qr-codes/v1/preview` (`edit_posts`) returns `{svg, warnings[], errors[]}` for the block. `GET honeill-qr-codes/v1/codes/<id>/download?format=png&size=591` (`edit_posts`) streams the file.
+- **WP-CLI:**
+  - `wp honeill-qr generate <data> [--type] [--format=svg|png] [--size] [--output]`
+  - `wp honeill-qr stats [<id|slug>] [--days=30] [--format]`
+  - `wp honeill-qr diagnostics [clear]`
+- **Hooks:**
+  - filters `honeill_qr_codes_payload`, `honeill_qr_codes_destination` and `honeill_qr_codes_count_scan` (return false to skip counting);
+  - action `honeill_qr_codes_scanned` (code ID, slug), after counting and before the redirect.
+
+## Logging, privacy, uninstall
+
+- **Logging:** the shared logger, with table `{prefix}honeill_qr_codes_log`. It records decode-check failures, renderer exceptions, logo problems, unknown slugs (at Info, slug only), redirect clashes and download errors. It never logs payloads for Wi-Fi codes, IPs or user agents.
+- **Privacy policy text:** explains that scan counts are per code per day, with no IP address, user agent, cookie or identifier stored. If the GA4 event is on, it says the landing page sends a `qr_scan` event to the site's own analytics when consent allows. No third-party QR service is involved.
+- **Uninstall** removes everything, as the standard requires: codes, meta, the scans and log tables, options and the rewrite rules. That means printed tracked codes stop redirecting. The readme and the delete confirmation say so, and recommend exporting the CSV and re-pointing important codes first. Uninstall works per site and network-wide.
+
+## Testing
+
+- **`tests/run.php`:**
+  - every payload type, including escaping edge cases such as `;` in an SSID and `,` in a vCard name;
+  - UTM merging;
+  - destination validation, including rejecting `javascript:` and `data:`;
+  - slug rules;
+  - the contrast maths against WCAG examples;
+  - module-size maths;
+  - the bot list;
+  - a render-and-decode round trip for each type (CI has GD);
+  - contract tests for the Public API.
+- **CI matrix:** PHP 8.2 and 8.4 syntax, PHPCompatibility `8.2-`, Plugin Check, the tests, and a job that runs `composer install && strauss` and fails if `vendor-prefixed/` differs from what's committed.
+- **Staging (haydeno6.sg-host.com):**
+  - every content type scanned with a real iPhone and Android camera;
+  - the logo at the limit;
+  - a print test at 2 cm;
+  - a redirect through SiteGround's dynamic cache, checking that counts rise on every scan;
+  - the GA4 event in Tag Assistant;
+  - uninstall.
+
+## Releases
+
+- **0.1.0:** F1 to F13, plus the PHP function, REST and WP-CLI (they're small once the renderer exists).
+- **0.2.0:** F16 (the post sidebar panel) and anything staging feedback raises.
+
+## Open risks
+
+- **PHP 8.2 floor:** sites on PHP 7.4 to 8.1 can't use it. The other three plugins keep 7.4. Accepted in the standard; revisit if WordPress.org reviewers or users push back.
+- **Page caches holding the redirect:** handled with headers and `DONOTCACHEPAGE`, and verified by the Site Health self-test and the staging test with SiteGround's cache.
+- **Inflated counts:** prefetchers that aren't on the bot list, and people deliberately reloading. The counts are indicative, and the readme says so; GA4 sessions via UTM are the better measure.
+- **Plugin review of bundled code:** the library is MIT/Apache-2.0 (GPL-compatible), prefixed, with licences kept in `vendor-prefixed/`.
