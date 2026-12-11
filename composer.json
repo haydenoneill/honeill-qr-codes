@@ -1,0 +1,37 @@
+{
+    "name": "haydenoneill/honeill-qr-codes",
+    "description": "QR codes made on your own WordPress site: branded, checked for scannability and optionally tracked.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.2",
+        "chillerlan/php-qrcode": "^6.0"
+    },
+    "require-dev": {
+        "brianhenryie/strauss": "^0.26"
+    },
+    "config": {
+        "platform": {
+            "php": "8.2.0"
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "prefix": "strauss"
+    },
+    "extra": {
+        "strauss": {
+            "target_directory": "vendor-prefixed",
+            "namespace_prefix": "Honeill\\QrCodes\\Vendor\\",
+            "classmap_prefix": "Honeill_Qr_Codes_",
+            "constant_prefix": "HONEILL_QR_CODES_",
+            "delete_vendor_packages": false,
+            "exclude_from_copy": {
+                "file_patterns": [
+                    "~/(tests|examples|docs|benchmark|\\.[^/]+)/~",
+                    "~(/\\.[^/]+|\\.(neon|md|dist)|phpbench\\.json)$~"
+                ]
+            }
+        }
+    }
+}
