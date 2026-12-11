@@ -96,8 +96,8 @@ jobs:
         run: |
           composer install --no-interaction --no-progress --quiet
           composer prefix --quiet
-          # installed.php records the install path and differs on every machine.
-          changed=$(git status --porcelain -- vendor-prefixed ':!vendor-prefixed/composer/installed.php')
+          # installed.php and installed.json record install details that differ between machines and Composer versions.
+          changed=$(git status --porcelain -- vendor-prefixed ':!vendor-prefixed/composer/installed.*')
           [ -z "$changed" ] || { echo "$changed"; echo "::error::vendor-prefixed/ is out of date: run composer install && composer prefix, then commit it"; exit 1; }
 
   plugin-check:
