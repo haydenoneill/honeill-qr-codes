@@ -112,8 +112,8 @@ final class Honeill_Qr_Codes_Payload
                 if ($s('title') === '') {
                     throw new InvalidArgumentException(__('Enter a title for the event.', 'honeill-qr-codes'));
                 }
-                $start = strtotime($s('start'));
-                $end = $s('end') !== '' ? strtotime($s('end')) : false;
+                $start = self::local_time($s('start'));
+                $end = $s('end') !== '' ? self::local_time($s('end')) : false;
                 if ($start === false) {
                     throw new InvalidArgumentException(__('Enter when the event starts.', 'honeill-qr-codes'));
                 }
@@ -202,6 +202,20 @@ final class Honeill_Qr_Codes_Payload
                 return $s('title');
         }
         return '';
+    }
+
+    /** A date and time as typed, in the site's time zone (unless it names its own), as a Unix timestamp. */
+    private static function local_time(string $value)
+    {
+        if ($value === '') {
+            return false;
+        }
+        try {
+            $zone = function_exists('wp_timezone') ? wp_timezone() : new DateTimeZone('UTC');
+            return (new DateTimeImmutable($value, $zone))->getTimestamp();
+        } catch (Exception $e) {
+            return false;
+        }
     }
 
     private static function wifi_escape(string $value): string

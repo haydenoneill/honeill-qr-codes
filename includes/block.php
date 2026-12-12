@@ -22,9 +22,23 @@ function honeill_qr_codes_svg($data, array $args = array()) {
         $payload = honeill_qr_codes_payload($type, $fields, $args['utm'] ?? array());
         return honeill_qr_codes_render_svg($payload, $args, (string) ($args['label'] ?? honeill_qr_codes_default_label($type, $fields)));
     } catch (Throwable $e) {
-        Honeill_Qr_Codes_Logger::warning('render_failed', 'A QR code couldn\'t be made.', array('type' => $type, 'reason' => $e->getMessage()));
+        honeill_qr_codes_log_once('warning', 'render_failed', 'A QR code couldn\'t be made.', array('type' => $type, 'reason' => $e->getMessage()));
         return '';
     }
+}
+
+/**
+ * Logs a problem that page views would otherwise repeat, at most once an hour for the same problem in the same place.
+ *
+ * @param string $level 'error', 'warning' or 'info'.
+ */
+function honeill_qr_codes_log_once(string $level, string $code, string $message, array $context = array()) {
+    $key = 'honeill_qr_codes_logged_' . md5($code . wp_json_encode($context));
+    if (get_transient($key)) {
+        return;
+    }
+    set_transient($key, 1, HOUR_IN_SECONDS);
+    Honeill_Qr_Codes_Logger::$level($code, $message, $context);
 }
 
 /**
@@ -52,14 +66,15 @@ function honeill_qr_codes_default_label(string $type, array $fields) {
 /** Rendered once per payload, style, label and plugin version, then served from the object cache. */
 function honeill_qr_codes_render_svg(string $payload, array $style, string $label) {
     $style = Honeill_Qr_Codes_Renderer::normalise($style);
-    $key = hash('sha256', HONEILL_QR_CODES_VERSION . "\0" . $payload . "\0" . wp_json_encode($style) . "\0" . $label);
-    $svg = wp_cache_get($key, 'honeill_qr_codes');
-    if (is_string($svg)) {
+    $key = 'honeill_qr_svg_' . hash('sha256', HONEILL_QR_CODES_VERSION . "\0" . $payload . "\0" . wp_json_encode($style) . "\0" . $label . "\0" . honeill_qr_codes_logo_version((int) $style['logo']));
+    // A transient, not only the object cache, so hosts without a persistent cache don't redraw it on every page view.
+    $svg = get_transient($key);
+    if (is_string($svg) && $svg !== '') {
         return $svg;
     }
     $logo = $style['logo'] ? honeill_qr_codes_logo($style['logo']) : array('uri' => '', 'bytes' => '');
     $svg = Honeill_Qr_Codes_Renderer::svg($payload, $style, $label, $logo['uri']);
-    wp_cache_set($key, $svg, 'honeill_qr_codes', DAY_IN_SECONDS);
+    set_transient($key, $svg, WEEK_IN_SECONDS);
     return $svg;
 }
 
@@ -70,15 +85,22 @@ function honeill_qr_codes_render_svg(string $payload, array $style, string $labe
  */
 function honeill_qr_codes_logo(int $attachment_id) {
     $empty = array('uri' => '', 'bytes' => '');
+    // Resized once and kept with the image, until the image itself changes.
+    $version = honeill_qr_codes_logo_version($attachment_id);
+    $cached = get_post_meta($attachment_id, '_honeill_qr_logo', true);
+    if (is_array($cached) && ($cached['version'] ?? '') === $version && is_string($cached['bytes'] ?? null) && $cached['bytes'] !== '') {
+        $bytes = base64_decode($cached['bytes']); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- our own cached PNG
+        return array('uri' => 'data:image/png;base64,' . $cached['bytes'], 'bytes' => (string) $bytes);
+    }
     $mime = (string) get_post_mime_type($attachment_id);
     if (!in_array($mime, array('image/png', 'image/jpeg', 'image/webp', 'image/gif'), true)) {
-        Honeill_Qr_Codes_Logger::warning('logo_unsupported', 'The logo must be a PNG, JPEG, WebP or GIF image.', array('attachment' => $attachment_id, 'type' => $mime));
+        honeill_qr_codes_log_once('warning', 'logo_unsupported', 'The logo must be a PNG, JPEG, WebP or GIF image.', array('attachment' => $attachment_id, 'type' => $mime));
         return $empty;
     }
     $file = (string) get_attached_file($attachment_id);
     $editor = $file !== '' ? wp_get_image_editor($file) : new WP_Error('missing');
     if (is_wp_error($editor)) {
-        Honeill_Qr_Codes_Logger::warning('logo_unreadable', 'The logo image couldn\'t be opened.', array('attachment' => $attachment_id));
+        honeill_qr_codes_log_once('warning', 'logo_unreadable', 'The logo image couldn\'t be opened.', array('attachment' => $attachment_id));
         return $empty;
     }
     $editor->resize(256, 256, false);
@@ -92,7 +114,9 @@ function honeill_qr_codes_logo(int $attachment_id) {
     if ($bytes === '') {
         return $empty;
     }
-    return array('uri' => 'data:image/png;base64,' . base64_encode($bytes), 'bytes' => $bytes); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- embedding the logo in the SVG
+    $encoded = base64_encode($bytes); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- embedding the logo in the SVG
+    update_post_meta($attachment_id, '_honeill_qr_logo', array('version' => $version, 'bytes' => $encoded));
+    return array('uri' => 'data:image/png;base64,' . $encoded, 'bytes' => $bytes);
 }
 
 /**
@@ -114,6 +138,11 @@ function honeill_qr_codes_figure(array $a) {
             if ($code['status'] !== 'publish') {
                 throw new InvalidArgumentException(__('The QR code it uses is not published.', 'honeill-qr-codes'));
             }
+            // A Wi-Fi code holds a password, so it only shows in content by someone allowed to edit that code.
+            $author = (int) get_post_field('post_author', get_the_ID());
+            if ($code['type'] === 'wifi' && (!$author || !user_can($author, 'edit_post', $code['id']))) {
+                throw new InvalidArgumentException(__('Only people who can edit this Wi-Fi code can show it.', 'honeill-qr-codes'));
+            }
             $type = $code['type'];
             $fields = $code['fields'];
             $svg = honeill_qr_codes_code_svg($code, $label);
@@ -122,10 +151,15 @@ function honeill_qr_codes_figure(array $a) {
             $svg = honeill_qr_codes_render_svg($payload, is_array($a['style'] ?? null) ? $a['style'] : array(), $label !== '' ? $label : honeill_qr_codes_default_label($type, $fields));
         }
     } catch (Throwable $e) {
-        Honeill_Qr_Codes_Logger::warning('render_failed', 'A QR code on a page couldn\'t be made.', array('type' => $type, 'reason' => $e->getMessage(), 'post' => get_the_ID()));
+        honeill_qr_codes_log_once('warning', 'render_failed', 'A QR code on a page couldn\'t be made.', array('type' => $type, 'reason' => $e->getMessage(), 'post' => get_the_ID()));
         return current_user_can('edit_posts') ? '<p class="honeill-qr-error">' . esc_html(sprintf(/* translators: %s: reason. */ __('QR code not shown: %s', 'honeill-qr-codes'), $e->getMessage())) . '</p>' : '';
     }
 
+    // The same code twice on a page would repeat its gradient's ID.
+    $svg = (string) preg_replace_callback('/honeill-qr-g[0-9a-f]{8}/', static function ($m) {
+        static $ids = array();
+        return $ids[$m[0]] ?? ($ids[$m[0]] = $m[0] . '-' . wp_unique_id());
+    }, $svg);
     $size = max(64, min(1000, (int) ($a['size'] ?? 200)));
     $html = '<figure class="honeill-qr" style="max-width:' . $size . 'px">' . $svg;
     if (!empty($a['caption'])) {

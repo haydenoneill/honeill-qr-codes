@@ -32,6 +32,12 @@ function get_bloginfo($k = '') { return 'Example Café Ltd'; }
 function esc_attr($s) { return htmlspecialchars((string) $s, ENT_QUOTES); }
 function wp_json_encode($v) { return json_encode($v); }
 function number_format_i18n($n, $d = 0) { return number_format((float) $n, $d); }
+function add_query_arg($k, $v, $url) { return $url . (strpos($url, '?') === false ? '?' : '&') . rawurlencode($k) . '=' . rawurlencode($v); }
+function remove_accents($s) { return $s; }
+function wp_check_invalid_utf8($s) { return mb_check_encoding((string) $s, 'UTF-8') ? (string) $s : ''; }
+function wp_timezone() { return new DateTimeZone($GLOBALS['options']['timezone_string'] ?? 'UTC'); }
+function get_posts($args) { return in_array($args['meta_value'] ?? '', $GLOBALS['taken_slugs'] ?? array(), true) ? array(99) : array(); }
+$GLOBALS['options']['permalink_structure'] = '/%postname%/';
 
 $failures = 0;
 function check($label, $ok) {
@@ -130,6 +136,18 @@ check('untracked link: printed code goes straight to the destination', honeill_q
 check('tracked text message redirects to an sms: link with the message encoded', honeill_qr_codes_destination(array_merge($code, array('type' => 'sms', 'fields' => array('number' => '07700 900123', 'message' => 'Table 4 please')))) === 'sms:07700900123?body=Table%204%20please');
 check('Wi-Fi codes can\'t be tracked, so they always encode the network', strpos(honeill_qr_codes_code_payload(array_merge($code, array('type' => 'wifi', 'fields' => array('ssid' => 'Cafe', 'security' => 'nopass')))), 'WIFI:') === 0);
 check('link previews and crawlers aren\'t counted as scans', honeill_qr_codes_is_bot('Slackbot-LinkExpanding 1.0') && honeill_qr_codes_is_bot('facebookexternalhit/1.1') && honeill_qr_codes_is_bot('WhatsApp/2.23') && !honeill_qr_codes_is_bot('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1'));
+check('real phones whose model ends in "bot" are counted; bot tokens aren\'t', !honeill_qr_codes_is_bot('Mozilla/5.0 (Linux; Android 11; CUBOT KINGKONG 5 Pro) Mobile Safari/537.36') && honeill_qr_codes_is_bot('Mozilla/5.0 (compatible; AhrefsBot/7.0)') && honeill_qr_codes_is_bot('Mozilla/5.0 (compatible; Googlebot/2.1)'));
+check('saved fields keep what was typed: %20, <, double spaces and a Wi-Fi password\'s edge spaces', honeill_qr_codes_clean_field(' https://example.com/a%20b?x=<1> ') === 'https://example.com/a%20b?x=<1>' && honeill_qr_codes_clean_field(' p<a  ss ', false, true) === ' p<a  ss ' && honeill_qr_codes_clean_field("one\r\ntwo\x00", true) === "one\ntwo" && honeill_qr_codes_clean_field("a\nb") === 'ab');
+$GLOBALS['taken_slugs'] = array('summer-menu', 'summer-menu-2');
+check('short link names: made from the title, numbered when taken, never too short or long', honeill_qr_codes_unique_slug('Summer Menu!') === 'summer-menu-3' && honeill_qr_codes_unique_slug('Ω') === 'qr-code' && strlen(honeill_qr_codes_unique_slug(str_repeat('a', 100))) <= 64);
+$GLOBALS['taken_slugs'] = array();
+$GLOBALS['options']['timezone_string'] = 'Europe/London';
+$event = Honeill_Qr_Codes_Payload::build('event', array('title' => 'Launch', 'start' => '2026-06-01T10:00'));
+check('event times are the site\'s local time (10:00 in a UK summer is 09:00 UTC)', strpos($event, 'DTSTART:20260601T090000Z') !== false);
+unset($GLOBALS['options']['timezone_string']);
+$GLOBALS['options']['permalink_structure'] = '';
+check('plain permalinks: short links use the query string WordPress reads', honeill_qr_codes_short_url('summer-menu') === 'https://example.test/?honeill_qr=summer-menu');
+$GLOBALS['options']['permalink_structure'] = '/%postname%/';
 check('CSV cells can\'t become spreadsheet formulas', honeill_qr_codes_csv_cell('=HYPERLINK("x")') === "'=HYPERLINK(\"x\")" && honeill_qr_codes_csv_cell('@sum') === "'@sum" && honeill_qr_codes_csv_cell('Menu') === 'Menu');
 
 echo $failures ? "\n{$failures} check(s) failed.\n" : "\nAll checks passed.\n";

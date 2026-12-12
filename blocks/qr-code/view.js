@@ -2,12 +2,26 @@
 ( function () {
 	var params = new URLSearchParams( window.location.search );
 	var code = params.get( 'utm_content' );
-	if ( params.get( 'utm_medium' ) !== 'qr' || ! code ) {
+	if ( params.get( 'utm_medium' ) !== ( window.honeillQrMedium || 'qr' ) || ! code ) {
 		return;
+	}
+	var sent = false;
+	function send() {
+		if ( sent ) {
+			return;
+		}
+		sent = true;
+		window.dataLayer = window.dataLayer || [];
+		window.dataLayer.push( { event: 'qr_scan', qr_code: code } );
 	}
 	if ( typeof window.wp_has_consent === 'function' && ! window.wp_has_consent( 'statistics' ) ) {
+		// Sent if the visitor allows statistics while still on this page.
+		document.addEventListener( 'wp_listen_for_consent_change', function ( e ) {
+			if ( e.detail && e.detail.statistics === 'allow' ) {
+				send();
+			}
+		} );
 		return;
 	}
-	window.dataLayer = window.dataLayer || [];
-	window.dataLayer.push( { event: 'qr_scan', qr_code: code } );
+	send();
 } )();

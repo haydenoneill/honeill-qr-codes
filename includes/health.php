@@ -9,11 +9,25 @@ if (!defined('ABSPATH')) {
 
 add_filter('site_status_tests', 'honeill_qr_codes_health_tests');
 function honeill_qr_codes_health_tests($tests) {
-    $tests['direct']['honeill_qr_codes_links'] = array(
+    // Async, because it makes a request to the site itself: the Site Health page doesn't wait for it.
+    $tests['async']['honeill_qr_codes_links'] = array(
         'label' => __('QR code short links', 'honeill-qr-codes'),
-        'test' => 'honeill_qr_codes_health_links',
+        'test' => rest_url('honeill-qr-codes/v1/health'),
+        'has_rest' => true,
+        'async_direct_test' => 'honeill_qr_codes_health_links',
     );
     return $tests;
+}
+
+add_action('rest_api_init', 'honeill_qr_codes_health_route');
+function honeill_qr_codes_health_route() {
+    register_rest_route('honeill-qr-codes/v1', '/health', array(
+        'methods' => 'GET',
+        'callback' => 'honeill_qr_codes_health_links',
+        'permission_callback' => static function () {
+            return current_user_can('view_site_health_checks');
+        },
+    ));
 }
 
 function honeill_qr_codes_health_links() {
@@ -30,6 +44,10 @@ function honeill_qr_codes_health_links() {
     $page = get_posts(array('post_type' => 'any', 'name' => 'qr', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids'));
     if ($page) {
         $problems[] = __('A page or post uses the address /qr/. Its address may not work for visitors, and links under it are taken by QR codes.', 'honeill-qr-codes');
+    }
+    if ((string) get_option('permalink_structure') === '') {
+        $result['description'] = '<p>' . esc_html__('This site uses plain permalinks, so short links use the ?honeill_qr= form instead of /qr/. They work, and keep working if you switch Settings → Permalinks to another setting later. Codes printed with /qr/ links need a setting other than Plain.', 'honeill-qr-codes') . '</p>';
+        return $result;
     }
     $rules = (array) get_option('rewrite_rules', array());
     if ($rules && !isset($rules['^qr/([a-z0-9-]{3,64})/?$'])) {

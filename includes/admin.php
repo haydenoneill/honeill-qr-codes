@@ -198,7 +198,7 @@ function honeill_qr_codes_save_settings() {
         'utm_medium' => $clean('utm_medium'),
         'utm_campaign' => $clean('utm_campaign'),
         'ga4' => !empty($_POST['ga4']), // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above
-    ), false);
+    ), true);
     honeill_qr_codes_set_notice('success', __('Settings saved.', 'honeill-qr-codes'));
     wp_safe_redirect(honeill_qr_codes_settings_url());
     exit;
