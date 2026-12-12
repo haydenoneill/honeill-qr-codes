@@ -27,9 +27,9 @@ const HONEILL_QR_CODES_FILE = __FILE__;
 require_once __DIR__ . '/includes/logger.php';
 Honeill_Qr_Codes_Logger::boot();
 require_once __DIR__ . '/includes/telemetry.php';
-Honeill_Qr_Codes_Telemetry::boot(__FILE__, HONEILL_QR_CODES_VERSION, array('settings_page_honeill-qr-codes'));
+Honeill_Qr_Codes_Telemetry::boot(__FILE__, HONEILL_QR_CODES_VERSION, array('tools_page_honeill-qr-codes', 'edit-honeill_qr'));
 
-/** mbstring is the one extension the QR library can't work without; GD or Imagick only adds PNGs and the decode check. */
+/** mbstring is the one extension the QR library can't work without; GD only adds PNGs and the decode check. */
 function honeill_qr_codes_ready() {
     return extension_loaded('mbstring');
 }

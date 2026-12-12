@@ -17,8 +17,8 @@ Approved 2026-12-11, together with both ADRs. Scaffolding is next.
         ▼
  Renderer  (chillerlan/php-qrcode 6, prefixed by Strauss)
    ├─ svg()   ──▶ inline SVG on the front end, SVG download        (no extension needed)
-   ├─ png()   ──▶ PNG download at print size                       (GD, or Imagick)
-   └─ check() ──▶ raster + decode, contrast, logo and size rules   (GD, or Imagick)
+   ├─ png()   ──▶ PNG download at print size                       (GD)
+   └─ check() ──▶ raster + decode, contrast, logo and size rules   (GD)
         │
  Managed codes (private CPT honeill_qr) ── tracked ──▶ /qr/<slug>
                                                         │ 302, no-store
@@ -50,7 +50,7 @@ The JavaScript is plain, hand-written ES5 using `wp.element.createElement`, the 
 
 ## Requirements check
 
-The plugin header says `Requires PHP: 8.2` and `Requires at least: 6.5`, so WordPress refuses to activate it on older PHP. On top of that, the bootstrap checks for `ext-mbstring`, without which it shows a notice and loads nothing. Without GD or Imagick, it still works for SVG output. PNG downloads and the decode check are then unavailable, and Site Health says why.
+The plugin header says `Requires PHP: 8.2` and `Requires at least: 6.5`, so WordPress refuses to activate it on older PHP. On top of that, the bootstrap checks for `ext-mbstring`, without which it shows a notice and loads nothing. Without GD, it still works for SVG output. PNG downloads and the decode check are then unavailable, and Site Health says why.
 
 ## Payloads (F3)
 
@@ -86,7 +86,7 @@ Wi-Fi passwords live only in the code's post meta and the payload. They're exclu
 - A logo forces error correction H.
 - The logo's width is capped at 25% of the code's width. Measured: a logo covering 24% at H decodes; 32% at L doesn't.
 
-**PNG** comes from GD (`QRGdImagePNG`), or Imagick if GD is missing, with the logo composited in. Download sizes are 2, 5 and 10 cm at 300 dpi (236, 591 and 1,181 px), plus a custom size. Each download goes through a nonce- and capability-checked `admin-post` handler (managed codes) or the REST route (block), and is sent as an attachment. Nothing is written to the uploads folder.
+**PNG** comes from GD (`QRGdImagePNG`), with the logo composited in. Download sizes are 2, 5 and 10 cm at 300 dpi (236, 591 and 1,181 px); WP-CLI takes any size. Each download goes through a nonce- and capability-checked `admin-post` handler (managed codes) or the REST route (block), and is sent as an attachment. Nothing is written to the uploads folder.
 
 **Accessibility (F13):**
 - Every SVG gets `role="img"` and an `aria-label` (the editor's alt text, or a sensible default such as "QR code: link to Summer menu").
@@ -100,11 +100,11 @@ Wi-Fi passwords live only in the code's post meta and the payload. They're exclu
 The editor shows warnings as the options change. The final gate runs on save and on download.
 
 1. **Contrast:** WCAG relative luminance contrast between foreground and background below 4:1 is a warning, below 3:1 an error. A light-on-dark code is a warning, because some scanners don't handle inverted codes. Gradients are checked at both end colours.
-2. **Logo:** wider than 25% of the code is an error; above 20% is a warning.
+2. **Logo:** the size setting is clamped to 10–25% of the code; above 20% is a warning.
 3. **Printed size:** the module size is the print width divided by the module count. Below 0.5 mm is a warning ("too dense for this size: shorten the content or print larger").
 4. **Decode:** the code is rendered to a raster with its logo and colours, then read back with the library's decoder. If the result doesn't match the payload exactly, that's an error. This proved itself in a spike: it read a plain code and a 24% logo at H correctly, and rejected a 32% logo at L and a low-contrast code, in about 60 ms each.
 
-Errors block saving a managed code and producing a download, with a plain-language reason. The block shows the same messages as editor notices and still renders, because a draft may be mid-edit.
+Errors block producing a download, with a plain-language reason. Saving a managed code with errors keeps it as a draft, except a published code that currently works: then the change isn't saved and the code keeps working exactly as before, so printed copies never break. A code that has been scanned also can't lose its short link or switch to something that can't be counted. The block shows the same messages as editor notices and still renders, because a draft may be mid-edit.
 
 ## Managed codes (F8)
 
@@ -186,5 +186,5 @@ A block or shortcode can reference a managed code by ID (`codeId`), in which cas
 
 - **PHP 8.2 floor:** sites on PHP 7.4 to 8.1 can't use it. The other three plugins keep 7.4. Accepted in the standard; revisit if WordPress.org reviewers or users push back.
 - **Page caches holding the redirect:** handled with headers and `DONOTCACHEPAGE`, and verified by the Site Health self-test and the staging test with SiteGround's cache.
-- **Inflated counts:** prefetchers that aren't on the bot list, and people deliberately reloading. The counts are indicative, and the readme says so; GA4 sessions via UTM are the better measure.
+- **Inflated counts:** prefetchers that aren't on the bot list, and people deliberately reloading. The counts are indicative, and the readme's FAQ says so; GA4 sessions via UTM are the better measure.
 - **Plugin review of bundled code:** the library is MIT/Apache-2.0 (GPL-compatible), prefixed, with licences kept in `vendor-prefixed/`.

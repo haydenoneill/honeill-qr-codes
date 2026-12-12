@@ -91,7 +91,7 @@
 				],
 			} ) );
 		}
-		var types = { url: 'url', email: 'email', tel: 'tel', number: 'number', datetime: 'datetime-local', password: 'text', text: 'text' };
+		var types = { url: 'url', email: 'email', tel: 'tel', number: 'number', datetime: 'datetime-local', password: 'password', text: 'text' };
 		return el( components.TextControl, merge( common, { type: types[ kind ] || 'text', autoComplete: 'off' } ) );
 	}
 
@@ -126,6 +126,7 @@
 			var downloadNotice = useState( '' );
 			var saved = useState( null );
 			var trackNotice = useState( '' );
+			var tracking = useState( false );
 			var postTitle = data.useSelect( function ( select ) {
 				var editor = select( 'core/editor' );
 				return editor && editor.getEditedPostAttribute ? editor.getEditedPostAttribute( 'title' ) : '';
@@ -142,10 +143,17 @@
 			}, [ a.codeId ] );
 
 			function startTracking() {
+				if ( tracking[ 0 ] ) {
+					return;
+				}
 				trackNotice[ 1 ]( '' );
-				apiFetch( { path: '/honeill-qr-codes/v1/codes', method: 'POST', data: merge( request, { title: postTitle ? postTitle + ' QR code' : '' } ) } ).then( function ( code ) {
+				tracking[ 1 ]( true );
+				/* translators: %s: the post's title. */
+				apiFetch( { path: '/honeill-qr-codes/v1/codes', method: 'POST', data: merge( request, { title: postTitle ? i18n.sprintf( __( '%s QR code', 'honeill-qr-codes' ), postTitle ) : '' } ) } ).then( function ( code ) {
+					tracking[ 1 ]( false );
 					props.setAttributes( { codeId: code.id } );
 				} ).catch( function ( err ) {
+					tracking[ 1 ]( false );
 					trackNotice[ 1 ]( ( err && err.message ) || __( 'Scan counting couldn\'t be turned on.', 'honeill-qr-codes' ) );
 				} );
 			}
@@ -297,16 +305,18 @@
 					a.codeId && saved[ 0 ] && ! saved[ 0 ].missing ? el( 'div', null,
 						el( 'p', null, __( 'This block shows a saved code that counts scans at:', 'honeill-qr-codes' ) ),
 						el( 'p', null, el( 'code', { style: { wordBreak: 'break-all' } }, saved[ 0 ].short_url ) ),
-						el( 'p', null, i18n.sprintf( __( '%1$d scans in the last 30 days, %2$d in total.', 'honeill-qr-codes' ), saved[ 0 ].scans_30, saved[ 0 ].scans_total ) ),
+						saved[ 0 ].status !== 'publish' ? el( components.Notice, { status: 'warning', isDismissible: false }, __( 'The saved code isn\'t published yet, so it won\'t show on the page and its short link won\'t work until someone who can publish approves it.', 'honeill-qr-codes' ) ) : null,
+						/* translators: 1: number of scans in the last 30 days, 2: number of scans in total. */
+						el( 'p', null, i18n.sprintf( i18n._n( '%1$d scan in the last 30 days, %2$d in total.', '%1$d scans in the last 30 days, %2$d in total.', saved[ 0 ].scans_30, 'honeill-qr-codes' ), saved[ 0 ].scans_30, saved[ 0 ].scans_total ) ),
 						el( 'p', { className: 'components-base-control__help' }, __( 'Its content and style now come from the saved code; change them there.', 'honeill-qr-codes' ) ),
 						el( 'div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
-							el( components.Button, { variant: 'secondary', href: saved[ 0 ].edit_url, target: '_blank' }, __( 'Edit the saved code', 'honeill-qr-codes' ) ),
+							el( components.Button, { variant: 'secondary', href: saved[ 0 ].edit_url, target: '_blank', rel: 'noopener' }, __( 'Edit the saved code', 'honeill-qr-codes' ), el( components.VisuallyHidden, { as: 'span' }, __( '(opens in a new tab)', 'honeill-qr-codes' ) ) ),
 							el( components.Button, { variant: 'tertiary', onClick: function () { props.setAttributes( { codeId: 0 } ); } }, __( 'Stop using it here', 'honeill-qr-codes' ) )
 						)
 					) : a.codeId && saved[ 0 ] && saved[ 0 ].missing ? el( components.Notice, { status: 'warning', isDismissible: false, actions: [ { label: __( 'Use this block\'s own settings', 'honeill-qr-codes' ), onClick: function () { props.setAttributes( { codeId: 0 } ); } } ] }, __( 'The saved code this block used has been deleted.', 'honeill-qr-codes' ) )
 					: el( 'div', null,
 						el( 'p', { className: 'components-base-control__help' }, __( 'Saves this code under Tools → Honeill QR Codes with a short link on your site that counts each scan, then sends people on. You can change where it goes later without reprinting.', 'honeill-qr-codes' ) ),
-						el( components.Button, { variant: 'secondary', onClick: startTracking, disabled: p.errors.length > 0 }, __( 'Count scans of this code', 'honeill-qr-codes' ) ),
+						el( components.Button, { variant: 'secondary', onClick: startTracking, disabled: p.errors.length > 0, isBusy: tracking[ 0 ], 'aria-disabled': tracking[ 0 ] }, tracking[ 0 ] ? __( 'Saving…', 'honeill-qr-codes' ) : __( 'Count scans of this code', 'honeill-qr-codes' ) ),
 						trackNotice[ 0 ] ? el( components.Notice, { status: 'error', isDismissible: false }, trackNotice[ 0 ] ) : null
 					)
 				) : null,
@@ -323,7 +333,7 @@
 			);
 
 			var body = p.loading
-				? el( components.Spinner )
+				? el( 'div', { role: 'status' }, el( components.Spinner ), el( components.VisuallyHidden, null, __( 'Loading the preview…', 'honeill-qr-codes' ) ) )
 				: p.svg
 					? el( 'figure', { className: 'honeill-qr', style: { maxWidth: a.size + 'px' }, dangerouslySetInnerHTML: { __html: p.svg } } )
 					: el( components.Placeholder, { icon: 'screenoptions', label: __( 'QR Code', 'honeill-qr-codes' ) }, __( 'Fill in what the code should open in the block settings.', 'honeill-qr-codes' ) );

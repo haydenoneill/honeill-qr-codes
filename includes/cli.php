@@ -51,6 +51,9 @@ class Honeill_Qr_Codes_CLI
     public function generate($args, $assoc)
     {
         $type = $assoc['type'] ?? 'url';
+        if (!in_array($type, array('url', 'text'), true)) {
+            WP_CLI::error('Only --type=url or --type=text can be made from the command line. Save other kinds under Tools → Honeill QR Codes.');
+        }
         $fields = $type === 'url' ? array('url' => $args[0]) : array('text' => $args[0]);
         try {
             $payload = honeill_qr_codes_payload($type === 'url' ? 'url' : 'text', $fields);
@@ -68,7 +71,9 @@ class Honeill_Qr_Codes_CLI
             WP_CLI::error($e->getMessage());
         }
         if (!empty($assoc['output'])) {
-            file_put_contents($assoc['output'], $out); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- a file the CLI user asked for
+            if (file_put_contents($assoc['output'], $out) === false) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- a file the CLI user asked for
+                WP_CLI::error('Couldn\'t write ' . $assoc['output']);
+            }
             WP_CLI::success('Saved ' . $assoc['output']);
             return;
         }

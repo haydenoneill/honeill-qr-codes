@@ -33,7 +33,7 @@ Make QR codes for posters, menus, business cards, table talkers and events witho
 
 **Checked before you print**
 
-Every code is test-scanned as you edit it. You're warned straight away if the colours are too close, the logo is too big, or the code would be too dense at the size you're printing, so a poster never goes out with a code that won't scan.
+Every code is test-scanned as you edit it (when the server has the GD image library, which almost all do). You're warned straight away if the colours are too close, the logo is too big, or the code would be too dense at the size you're printing, so a poster never goes out with a code that won't scan.
 
 **Count your scans (optional)**
 
@@ -42,7 +42,7 @@ Save a code under **Tools → Honeill QR Codes** and turn on scan counting. The 
 * see scans per day for each code, with totals on your dashboard, and export them as CSV
 * change where a printed code sends people, without reprinting it
 * add UTM campaign tags to links automatically, so your analytics shows which poster brought each visitor
-* send a `qr_scan` event to Google Analytics through your tag manager, respecting your visitors' cookie choices
+* send a `qr_scan` event to Google Analytics through your tag manager, honouring visitors' choices when a WP Consent API consent plugin is active
 
 Counting stores one number per code per day: no IP addresses, cookies or anything else about the person scanning.
 
@@ -74,8 +74,8 @@ Optional usage statistics:
 
 * **Service:** Honeill plugin usage statistics (`https://plugin-telemetry.haydenoneill.co.uk/api/v1/report` and `/api/v1/forget`), run by the plugin's author.
 * **Only if you opt in.** Nothing is sent until an administrator clicks "Allow" on the one-time notice on this plugin's own settings screen, or turns it on there. It is off by default and can be turned off at any time.
-* **When it connects:** once shortly after you opt in, then once a week. When you opt out or delete the plugin, it asks for your site's data to be erased.
-* **What is sent:** the plugin name and version, a random ID created for your site, your site address, WordPress/PHP/database versions, site language, whether it is a multisite, the number of users, published posts, published pages and media items, the web server software, the active theme's name and the PHP memory limit. No personal data or content is sent.
+* **When it connects:** once shortly after you opt in, then once a week. When you opt out or delete the plugin, it asks for your site's data to be erased, and keeps asking for up to a day if the request fails; anything not erased that way is deleted automatically after 12 months without a report.
+* **What is sent:** the plugin name and version, a random ID created for your site, your site address, WordPress/PHP/database versions, site language, whether it is a multisite, the number of users, published posts, published pages and media items, the web server type (for example Apache or nginx, without its version), the active theme's name and the PHP memory limit. Your site address can identify you or your business, so it is treated as personal data; no content, passwords or anything about your visitors is sent.
 * **Privacy and terms:** https://plugin-telemetry.haydenoneill.co.uk/privacy
 
 == Installation ==
@@ -98,7 +98,7 @@ Yes, if it counts scans: edit the code under Tools → Honeill QR Codes and chan
 
 = Why won't it let me save my code? =
 
-Because it might not scan. The message says why: usually colours that are too close together, or a logo that's too big. A code that fails the test scan is kept as a draft until it's fixed.
+Because it might not scan. The message says why: usually colours that are too close together, or a logo that's too big. A new code that fails the test scan is kept as a draft until it's fixed. If a published code is changed in a way that would stop it scanning, the change isn't saved, so printed copies keep working.
 
 = How small can I print a code? =
 
@@ -108,9 +108,13 @@ It depends on how much is in it. A short link prints well from about 2 cm wide; 
 
 No. When a link is shared in WhatsApp, Slack, Facebook and similar apps, their previews follow it too; those, and search engine crawlers, are sent on but not counted.
 
+= How exact are the scan counts? =
+
+They're a good guide, not an exact count. Someone scanning the same code twice counts twice, and an app that checks links without being on the plugin's list of known previewers can add one. For visits, your Google Analytics sessions from the code's UTM tags are the better measure.
+
 = Does scan counting use cookies or track people? =
 
-No. Each scan adds one to that code's count for the day. Nothing about the person is stored: no IP address, browser details or cookie. The Google Analytics event is only sent if you turn it on, and it respects your cookie consent setup.
+No. Each scan adds one to that code's count for the day. Nothing about the person is stored: no IP address, browser details or cookie. The Google Analytics event is only added if you turn it on. When a consent plugin that supports the WP Consent API is active, it waits for the visitor to allow statistics; otherwise your tag manager's own consent setup decides.
 
 = The short links say "page not found". =
 

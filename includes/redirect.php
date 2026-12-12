@@ -28,9 +28,39 @@ function honeill_qr_codes_install_scans() {
         PRIMARY KEY  (code_id,day),
         KEY day (day)
     ) " . $wpdb->get_charset_collate() . ';');
-    update_option('honeill_qr_codes_scans_db', HONEILL_QR_CODES_SCANS_DB, false);
+    update_option('honeill_qr_codes_scans_db', HONEILL_QR_CODES_SCANS_DB, true);
 }
 add_action('admin_init', 'honeill_qr_codes_install_scans');
+
+/** Clears a code's cached short link whenever anything that decides whether it redirects changes. */
+function honeill_qr_codes_forget_slug($post_id) {
+    if (get_post_type($post_id) === 'honeill_qr') {
+        wp_cache_delete('slug_' . get_post_meta($post_id, '_honeill_qr_slug', true), 'honeill_qr_codes');
+    }
+}
+add_action('transition_post_status', static function ($new, $old, $post) {
+    honeill_qr_codes_forget_slug($post->ID);
+}, 10, 3);
+add_action('before_delete_post', 'honeill_qr_codes_forget_slug');
+add_action('updated_post_meta', static function ($meta_id, $post_id, $key, $value) {
+    if ($key === '_honeill_qr_tracked') {
+        honeill_qr_codes_forget_slug($post_id);
+    } elseif ($key === '_honeill_qr_slug') {
+        wp_cache_delete('slug_' . $value, 'honeill_qr_codes');
+    }
+}, 10, 4);
+
+/* Self-heal: sites set up without the activation hook (network activation, a migration) get their rules and cron here. */
+add_action('init', 'honeill_qr_codes_self_heal', 20);
+function honeill_qr_codes_self_heal() {
+    if (get_option('honeill_qr_codes_rules') !== HONEILL_QR_CODES_VERSION) {
+        update_option('honeill_qr_codes_rules', HONEILL_QR_CODES_VERSION, true);
+        flush_rewrite_rules(false);
+    }
+    if (!wp_next_scheduled('honeill_qr_codes_daily')) {
+        wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'honeill_qr_codes_daily');
+    }
+}
 
 add_action('init', 'honeill_qr_codes_rewrite');
 function honeill_qr_codes_rewrite() {
@@ -67,14 +97,21 @@ function honeill_qr_codes_find_slug(string $slug) {
 
 /** Link previews and crawlers follow the link but aren't scans. The user agent is only checked, never stored. */
 function honeill_qr_codes_is_bot(string $user_agent) {
-    return (bool) preg_match('/slackbot|facebookexternalhit|whatsapp|twitterbot|linkedinbot|googlebot|bingbot|applebot|discordbot|telegrambot|skypeuripreview|bot\b|crawler|spider/i', $user_agent);
+    return (bool) preg_match('/slackbot|facebookexternalhit|whatsapp|twitterbot|linkedinbot|googlebot|bingbot|applebot|discordbot|telegrambot|skypeuripreview|[a-z]bot\/|\bbot\/|crawler|spider/i', $user_agent);
 }
 
 function honeill_qr_codes_count_scan(int $code_id) {
     global $wpdb;
     $day = wp_date('Y-m-d');
-    // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a single upsert on the plugin's own table, no cache to keep
-    $wpdb->query($wpdb->prepare('INSERT INTO %i (code_id, day, scans) VALUES (%d, %s, 1) ON DUPLICATE KEY UPDATE scans = scans + 1', honeill_qr_codes_scans_table(), $code_id, $day));
+    $sql = $wpdb->prepare('INSERT INTO %i (code_id, day, scans) VALUES (%d, %s, 1) ON DUPLICATE KEY UPDATE scans = scans + 1', honeill_qr_codes_scans_table(), $code_id, $day);
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- a single upsert on the plugin's own table, prepared just above
+    if ($wpdb->query($sql) === false) {
+        // A site that has never opened its dashboard (a new site on a network, say) has no table yet.
+        delete_option('honeill_qr_codes_scans_db');
+        honeill_qr_codes_install_scans();
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- as above
+        $wpdb->query($sql);
+    }
     wp_cache_delete('totals', 'honeill_qr_codes');
 }
 
@@ -86,16 +123,21 @@ function honeill_qr_codes_handle_scan(WP $wp) {
     $slug = (string) $wp->query_vars['honeill_qr'];
     $id = preg_match('/^[a-z0-9-]{3,64}$/', $slug) ? honeill_qr_codes_find_slug($slug) : 0;
     $code = $id ? honeill_qr_codes_code($id) : null;
+    if ($code && ($code['status'] !== 'publish' || !$code['tracked'])) {
+        $code = null;
+    }
     $destination = '';
     if ($code) {
         try {
             $destination = honeill_qr_codes_destination($code);
         } catch (Throwable $e) {
-            Honeill_Qr_Codes_Logger::error('redirect_failed', 'A tracked code has no valid destination.', array('code' => $id, 'slug' => $slug, 'reason' => $e->getMessage()));
+            honeill_qr_codes_log_once('error', 'redirect_failed', 'A tracked code has no valid destination.', array('code' => $id, 'slug' => $slug, 'reason' => $e->getMessage()));
         }
     }
     if ($destination === '') {
-        if (!$code) {
+        // Logged at most once every ten minutes, so someone trying random links can't flood the log.
+        if (!$code && strpos($slug, 'honeill-health-check-') !== 0 && !get_transient('honeill_qr_codes_unknown_logged')) {
+            set_transient('honeill_qr_codes_unknown_logged', 1, 10 * MINUTE_IN_SECONDS);
             Honeill_Qr_Codes_Logger::info('unknown_slug', 'Someone opened a QR short link that doesn\'t exist.', array('slug' => $slug));
         }
         $wp->query_vars = array('error' => '404');
@@ -146,12 +188,13 @@ function honeill_qr_codes_scan_total(int $code_id) {
 /** @return array<string,int> Day (Y-m-d) => scans for the last $days days, oldest first, with gaps filled. */
 function honeill_qr_codes_daily(int $code_id, int $days = 90) {
     global $wpdb;
-    $start = time() - ($days - 1) * DAY_IN_SECONDS;
+    $today = new DateTimeImmutable('today', wp_timezone());
+    $first = $today->modify('-' . ($days - 1) . ' days')->format('Y-m-d');
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one code's report, on its edit screen
-    $rows = $wpdb->get_results($wpdb->prepare('SELECT day, scans FROM %i WHERE code_id = %d AND day >= %s', honeill_qr_codes_scans_table(), $code_id, wp_date('Y-m-d', $start)), OBJECT_K);
+    $rows = $wpdb->get_results($wpdb->prepare('SELECT day, scans FROM %i WHERE code_id = %d AND day >= %s', honeill_qr_codes_scans_table(), $code_id, $first), OBJECT_K);
     $out = array();
-    for ($i = 0; $i < $days; $i++) {
-        $day = wp_date('Y-m-d', $start + $i * DAY_IN_SECONDS);
+    for ($i = $days - 1; $i >= 0; $i--) {
+        $day = $today->modify('-' . $i . ' days')->format('Y-m-d');
         $out[$day] = isset($rows[$day]) ? (int) $rows[$day]->scans : 0;
     }
     return $out;
@@ -164,4 +207,5 @@ function honeill_qr_codes_ga4_script() {
         return;
     }
     wp_enqueue_script('honeill-qr-codes-ga4', plugins_url('blocks/qr-code/view.js', HONEILL_QR_CODES_FILE), array(), HONEILL_QR_CODES_VERSION, array('strategy' => 'defer', 'in_footer' => true));
+    wp_add_inline_script('honeill-qr-codes-ga4', 'window.honeillQrMedium = ' . wp_json_encode(honeill_qr_codes_settings()['utm_medium'] ?: 'qr') . ';', 'before');
 }

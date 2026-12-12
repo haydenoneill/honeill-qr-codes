@@ -51,7 +51,7 @@ Sites need QR codes for posters, menus, business cards, events and packaging. Mo
 ## Non-functional requirements
 
 - **Standard:** meets every item in the WordPress plugin standard checklist.
-- **Security:** redirects only go to destinations saved by a user with the right capability; destinations are validated (`http`, `https`, `mailto`, `tel`, `sms`, `geo` only); redirect responses are `302` with `Cache-Control: no-store` so counts stay accurate and destinations can change; Wi-Fi passwords are only embedded in the code itself, never in logs or exports.
+- **Security:** redirects only go to destinations saved by a user who can publish codes (codes made from the block by people who can't publish wait for review); destinations are validated (`http`, `https`, `mailto`, `tel`, `sms`, `geo` only); redirect responses are `302` with `Cache-Control: no-store` so counts stay accurate and destinations can change; Wi-Fi passwords are only embedded in the code itself, never in logs or exports.
 - **Privacy:** scan tracking stores code ID, date and count only: no IP addresses, user agents or cookies. Privacy policy text explains this. No third-party QR APIs.
 - **Performance:** generated SVGs are cached per option set and invalidated on change; a redirect does one indexed database write.
 - **Accessibility:** WCAG 2.2 AA in the editor and front end; codes are never the only way to reach their content.
