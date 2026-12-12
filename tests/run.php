@@ -48,7 +48,7 @@ check('version constant matches the plugin header', preg_match('/^ \* Version: (
 check('readme Stable tag matches the version', preg_match('/^Stable tag: (\S+)$/m', (string) file_get_contents(dirname(__DIR__) . '/readme.txt'), $m) === 1 && $m[1] === HONEILL_QR_CODES_VERSION);
 
 $links = apply_filters('plugin_action_links_' . plugin_basename(HONEILL_QR_CODES_FILE), array('<a>Deactivate</a>'));
-check('Plugins screen row starts with a Settings link', count($links) === 2 && strpos($links[0], 'options-general.php?page=honeill-qr-codes') !== false && strpos($links[0], '>Settings<') !== false);
+check('Plugins screen row starts with a Settings link', count($links) === 2 && strpos($links[0], 'tools.php?page=honeill-qr-codes') !== false && strpos($links[0], '>Settings<') !== false);
 
 $redacted = Honeill_Qr_Codes_Logger::redact(array('pass' => 'hunter2', 'wifi' => array('password' => 'x'), 'slug' => 'menu'));
 check('logger redacts Wi-Fi passwords', $redacted['pass'] === '[redacted]' && $redacted['wifi']['password'] === '[redacted]' && $redacted['slug'] === 'menu');

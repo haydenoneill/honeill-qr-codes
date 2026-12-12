@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings → Honeill QR Codes: Settings and Diagnostics tabs.
+ * Tools → Honeill QR Codes: one menu item (the codes list) with QR codes, Settings and Diagnostics tabs.
  */
 
 if (!defined('ABSPATH')) {
@@ -9,15 +9,57 @@ if (!defined('ABSPATH')) {
 
 add_action('admin_menu', 'honeill_qr_codes_menu');
 function honeill_qr_codes_menu() {
-    add_options_page(__('Honeill QR Codes', 'honeill-qr-codes'), __('Honeill QR Codes', 'honeill-qr-codes'), 'manage_options', 'honeill-qr-codes', 'honeill_qr_codes_settings_page');
+    add_management_page(__('Honeill QR Codes', 'honeill-qr-codes'), __('Honeill QR Codes', 'honeill-qr-codes'), 'manage_options', 'honeill-qr-codes', 'honeill_qr_codes_settings_page');
+    remove_submenu_page('tools.php', 'honeill-qr-codes'); // reached through the tabs, so Tools lists the plugin once
 }
 
-/** @return array<string,string> */
+// Off the menu, WordPress can't find the page's browser-tab title, so set it.
+add_action('load-tools_page_honeill-qr-codes', 'honeill_qr_codes_page_title');
+function honeill_qr_codes_page_title() {
+    $GLOBALS['title'] = __('Honeill QR Codes', 'honeill-qr-codes'); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the admin header reads it
+}
+
+add_filter('parent_file', 'honeill_qr_codes_parent_file');
+function honeill_qr_codes_parent_file($parent_file) {
+    return honeill_qr_codes_is_settings_screen() ? 'tools.php' : $parent_file;
+}
+
+add_filter('submenu_file', 'honeill_qr_codes_submenu_file');
+function honeill_qr_codes_submenu_file($submenu_file) {
+    return honeill_qr_codes_is_settings_screen() ? 'edit.php?post_type=honeill_qr' : $submenu_file;
+}
+
+function honeill_qr_codes_is_settings_screen() {
+    $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+    return $screen && $screen->id === 'tools_page_honeill-qr-codes';
+}
+
+/** @return array<string,array{label:string,url:string}> */
 function honeill_qr_codes_tabs() {
-    return array(
-        'settings' => __('Settings', 'honeill-qr-codes'),
-        'diagnostics' => __('Diagnostics', 'honeill-qr-codes'),
+    $tabs = array(
+        'codes' => array('label' => __('QR codes', 'honeill-qr-codes'), 'url' => admin_url('edit.php?post_type=honeill_qr')),
     );
+    if (current_user_can('manage_options')) {
+        $tabs['settings'] = array('label' => __('Settings', 'honeill-qr-codes'), 'url' => honeill_qr_codes_settings_url());
+        $tabs['diagnostics'] = array('label' => __('Diagnostics', 'honeill-qr-codes'), 'url' => add_query_arg('tab', 'diagnostics', honeill_qr_codes_settings_url()));
+    }
+    return $tabs;
+}
+
+function honeill_qr_codes_nav($current) {
+    echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__('Honeill QR Codes sections', 'honeill-qr-codes') . '">';
+    foreach (honeill_qr_codes_tabs() as $key => $tab) {
+        $is_current = $key === $current;
+        echo '<a href="' . esc_url($tab['url']) . '" class="nav-tab' . ($is_current ? ' nav-tab-active' : '') . '"' . ($is_current ? ' aria-current="page"' : '') . '>' . esc_html($tab['label']) . '</a>';
+    }
+    echo '</nav>';
+}
+
+// The codes list has no hook between its heading and the table, but it prints its views once, right there.
+add_filter('views_edit-honeill_qr', 'honeill_qr_codes_list_nav');
+function honeill_qr_codes_list_nav($views) {
+    honeill_qr_codes_nav('codes');
+    return $views;
 }
 
 function honeill_qr_codes_set_notice($type, $message) {
@@ -28,19 +70,13 @@ function honeill_qr_codes_settings_page() {
     if (!current_user_can('manage_options')) {
         return;
     }
-    $tabs = honeill_qr_codes_tabs();
     $tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'settings'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- choosing a tab to view
-    if (!isset($tabs[$tab])) {
+    if ($tab !== 'diagnostics') {
         $tab = 'settings';
     }
 
     echo '<div class="wrap"><h1>' . esc_html__('Honeill QR Codes', 'honeill-qr-codes') . '</h1>';
-    echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__('Honeill QR Codes sections', 'honeill-qr-codes') . '">';
-    foreach ($tabs as $key => $label) {
-        $current = $key === $tab;
-        echo '<a href="' . esc_url(add_query_arg('tab', $key, honeill_qr_codes_settings_url())) . '" class="nav-tab' . ($current ? ' nav-tab-active' : '') . '"' . ($current ? ' aria-current="page"' : '') . '>' . esc_html($label) . '</a>';
-    }
-    echo '</nav>';
+    honeill_qr_codes_nav($tab);
 
     $notice = get_transient('honeill_qr_codes_notice_' . get_current_user_id());
     if (is_array($notice)) {
@@ -136,7 +172,7 @@ function honeill_qr_codes_settings_form() {
     echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
     wp_nonce_field('honeill_qr_codes_settings');
     echo '<input type="hidden" name="action" value="honeill_qr_codes_settings">';
-    echo '<h2>' . esc_html__('Campaign tracking (UTM)', 'honeill-qr-codes') . '</h2><p>' . esc_html__('Added to the web links of codes made under Tools → QR Codes, so your analytics can tell visits came from a QR code. Each code can override them; its short link name is added as utm_content.', 'honeill-qr-codes') . '</p>';
+    echo '<h2>' . esc_html__('Campaign tracking (UTM)', 'honeill-qr-codes') . '</h2><p>' . esc_html__('Added to the web links of codes saved on the QR codes tab, so your analytics can tell visits came from a QR code. Each code can override them; its short link name is added as utm_content.', 'honeill-qr-codes') . '</p>';
     echo '<table class="form-table" role="presentation">';
     foreach (array('utm_source' => __('Source', 'honeill-qr-codes'), 'utm_medium' => __('Medium', 'honeill-qr-codes'), 'utm_campaign' => __('Campaign', 'honeill-qr-codes')) as $key => $label) {
         echo '<tr><th scope="row"><label for="honeill-qr-' . esc_attr($key) . '">' . esc_html($label) . '</label></th><td><input type="text" id="honeill-qr-' . esc_attr($key) . '" name="' . esc_attr($key) . '" value="' . esc_attr($s[$key]) . '" class="regular-text"></td></tr>';
