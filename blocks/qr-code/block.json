@@ -6,19 +6,60 @@
   "category": "media",
   "icon": "screenoptions",
   "description": "A QR code for a link, this page, text, Wi-Fi, a contact, an email, a call, a text message, a map location or an event.",
-  "keywords": ["qr", "qr code", "barcode", "wifi", "vcard"],
+  "keywords": [
+    "qr",
+    "qr code",
+    "barcode",
+    "wifi",
+    "vcard"
+  ],
   "textdomain": "honeill-qr-codes",
   "attributes": {
-    "type": { "type": "string", "default": "url" },
-    "fields": { "type": "object", "default": {} },
-    "style": { "type": "object", "default": {} },
-    "utm": { "type": "object", "default": {} },
-    "label": { "type": "string", "default": "" },
-    "caption": { "type": "boolean", "default": true },
-    "showPassword": { "type": "boolean", "default": false },
-    "size": { "type": "number", "default": 200 }
+    "type": {
+      "type": "string",
+      "default": "url"
+    },
+    "fields": {
+      "type": "object",
+      "default": {}
+    },
+    "style": {
+      "type": "object",
+      "default": {}
+    },
+    "utm": {
+      "type": "object",
+      "default": {}
+    },
+    "label": {
+      "type": "string",
+      "default": ""
+    },
+    "caption": {
+      "type": "boolean",
+      "default": true
+    },
+    "showPassword": {
+      "type": "boolean",
+      "default": false
+    },
+    "size": {
+      "type": "number",
+      "default": 200
+    },
+    "codeId": {
+      "type": "number",
+      "default": 0
+    }
   },
-  "supports": { "html": false, "align": ["left", "center", "right"] },
+  "supports": {
+    "html": false,
+    "align": [
+      "left",
+      "center",
+      "right"
+    ]
+  },
   "editorScript": "file:./index.js",
   "style": "honeill-qr-codes"
 }

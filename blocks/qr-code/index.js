@@ -124,6 +124,31 @@
 			var utm = a.utm || {};
 			var preview = useState( { svg: '', errors: [], warnings: [], loading: true } );
 			var downloadNotice = useState( '' );
+			var saved = useState( null );
+			var trackNotice = useState( '' );
+			var postTitle = data.useSelect( function ( select ) {
+				var editor = select( 'core/editor' );
+				return editor && editor.getEditedPostAttribute ? editor.getEditedPostAttribute( 'title' ) : '';
+			}, [] );
+
+			useEffect( function () {
+				if ( ! a.codeId ) {
+					saved[ 1 ]( null );
+					return;
+				}
+				apiFetch( { path: '/honeill-qr-codes/v1/codes/' + a.codeId } ).then( saved[ 1 ] ).catch( function () {
+					saved[ 1 ]( { missing: true } );
+				} );
+			}, [ a.codeId ] );
+
+			function startTracking() {
+				trackNotice[ 1 ]( '' );
+				apiFetch( { path: '/honeill-qr-codes/v1/codes', method: 'POST', data: merge( request, { title: postTitle ? postTitle + ' QR code' : '' } ) } ).then( function ( code ) {
+					props.setAttributes( { codeId: code.id } );
+				} ).catch( function ( err ) {
+					trackNotice[ 1 ]( ( err && err.message ) || __( 'Scan counting couldn\'t be turned on.', 'honeill-qr-codes' ) );
+				} );
+			}
 			var permalink = data.useSelect( function ( select ) {
 				var editor = select( 'core/editor' );
 				return editor && editor.getPermalink ? editor.getPermalink() : '';
@@ -145,6 +170,7 @@
 				style: a.style || {},
 				utm: utm,
 				label: a.label,
+				codeId: a.codeId || 0,
 			};
 			var requestKey = JSON.stringify( request );
 
@@ -176,7 +202,7 @@
 			var inspector = el(
 				blockEditor.InspectorControls,
 				null,
-				el( components.PanelBody, { title: __( 'Content', 'honeill-qr-codes' ) },
+				a.codeId ? null : el( components.PanelBody, { title: __( 'Content', 'honeill-qr-codes' ) },
 					el( components.SelectControl, {
 						label: __( 'The code opens', 'honeill-qr-codes' ),
 						value: a.type,
@@ -193,7 +219,7 @@
 						return fieldControl( def, fields[ def[ 0 ] ], setField( def[ 0 ] ) );
 					} )
 				),
-				el( components.PanelBody, { title: __( 'Style', 'honeill-qr-codes' ), initialOpen: false },
+				a.codeId ? null : el( components.PanelBody, { title: __( 'Style', 'honeill-qr-codes' ), initialOpen: false },
 					el( components.TextControl, { label: __( 'Code colour', 'honeill-qr-codes' ), type: 'color', value: style.fg, onChange: setStyle( 'fg' ), __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } ),
 					el( components.TextControl, { label: __( 'Background colour', 'honeill-qr-codes' ), type: 'color', value: style.bg, onChange: setStyle( 'bg' ), __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } ),
 					el( components.ToggleControl, {
@@ -261,13 +287,30 @@
 						__next40pxDefaultSize: true,
 					} )
 				),
-				a.type === 'url' || a.type === 'page' ? el( components.PanelBody, { title: __( 'Campaign tracking (UTM)', 'honeill-qr-codes' ), initialOpen: false },
+				! a.codeId && ( a.type === 'url' || a.type === 'page' ) ? el( components.PanelBody, { title: __( 'Campaign tracking (UTM)', 'honeill-qr-codes' ), initialOpen: false },
 					el( 'p', { className: 'components-base-control__help' }, __( 'Added to the link so your analytics can tell visits came from this code. Leave empty to add nothing.', 'honeill-qr-codes' ) ),
 					[ [ 'utm_source', __( 'Source, e.g. poster', 'honeill-qr-codes' ) ], [ 'utm_medium', __( 'Medium, e.g. qr', 'honeill-qr-codes' ) ], [ 'utm_campaign', __( 'Campaign, e.g. summer-menu', 'honeill-qr-codes' ) ], [ 'utm_content', __( 'Content (optional)', 'honeill-qr-codes' ) ] ].map( function ( def ) {
 						return el( components.TextControl, { key: def[ 0 ], label: def[ 1 ], value: utm[ def[ 0 ] ] || '', onChange: setUtm( def[ 0 ] ), __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } );
 					} )
 				) : null,
-				el( components.PanelBody, { title: __( 'Download', 'honeill-qr-codes' ), initialOpen: false },
+				[ 'url', 'page', 'email', 'phone', 'sms', 'map' ].indexOf( a.type ) >= 0 || a.codeId ? el( components.PanelBody, { title: __( 'Scan tracking', 'honeill-qr-codes' ), initialOpen: !! a.codeId },
+					a.codeId && saved[ 0 ] && ! saved[ 0 ].missing ? el( 'div', null,
+						el( 'p', null, __( 'This block shows a saved code that counts scans at:', 'honeill-qr-codes' ) ),
+						el( 'p', null, el( 'code', { style: { wordBreak: 'break-all' } }, saved[ 0 ].short_url ) ),
+						el( 'p', null, i18n.sprintf( __( '%1$d scans in the last 30 days, %2$d in total.', 'honeill-qr-codes' ), saved[ 0 ].scans_30, saved[ 0 ].scans_total ) ),
+						el( 'p', { className: 'components-base-control__help' }, __( 'Its content and style now come from the saved code; change them there.', 'honeill-qr-codes' ) ),
+						el( 'div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
+							el( components.Button, { variant: 'secondary', href: saved[ 0 ].edit_url, target: '_blank' }, __( 'Edit the saved code', 'honeill-qr-codes' ) ),
+							el( components.Button, { variant: 'tertiary', onClick: function () { props.setAttributes( { codeId: 0 } ); } }, __( 'Stop using it here', 'honeill-qr-codes' ) )
+						)
+					) : a.codeId && saved[ 0 ] && saved[ 0 ].missing ? el( components.Notice, { status: 'warning', isDismissible: false, actions: [ { label: __( 'Use this block\'s own settings', 'honeill-qr-codes' ), onClick: function () { props.setAttributes( { codeId: 0 } ); } } ] }, __( 'The saved code this block used has been deleted.', 'honeill-qr-codes' ) )
+					: el( 'div', null,
+						el( 'p', { className: 'components-base-control__help' }, __( 'Saves this code under Tools → QR Codes with a short link on your site that counts each scan, then sends people on. You can change where it goes later without reprinting.', 'honeill-qr-codes' ) ),
+						el( components.Button, { variant: 'secondary', onClick: startTracking, disabled: p.errors.length > 0 }, __( 'Count scans of this code', 'honeill-qr-codes' ) ),
+						trackNotice[ 0 ] ? el( components.Notice, { status: 'error', isDismissible: false }, trackNotice[ 0 ] ) : null
+					)
+				) : null,
+				a.codeId ? null : el( components.PanelBody, { title: __( 'Download', 'honeill-qr-codes' ), initialOpen: false },
 					el( 'p', { className: 'components-base-control__help' }, __( 'For print. PNG sizes are at 300 dpi.', 'honeill-qr-codes' ) ),
 					el( 'div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px' } },
 						el( components.Button, { variant: 'secondary', disabled: p.errors.length > 0, onClick: function () { download( request, 'svg', 5, downloadNotice[ 1 ] ); } }, 'SVG' ),

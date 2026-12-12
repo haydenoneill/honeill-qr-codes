@@ -26,6 +26,9 @@ function admin_url($p = '') { return 'https://example.test/wp-admin/' . $p; }
 function get_option($k, $d = false) { return $GLOBALS['options'][$k] ?? $d; }
 function wp_hash($s) { return hash('sha256', 'salt' . $s); }
 function wp_parse_url($url, $component = -1) { return parse_url($url, $component); }
+function home_url($p = '') { return 'https://example.test' . $p; }
+function sanitize_title($s) { return strtolower(trim((string) preg_replace('/[^a-z0-9]+/i', '-', (string) $s), '-')); }
+function get_bloginfo($k = '') { return 'Example Café Ltd'; }
 function esc_attr($s) { return htmlspecialchars((string) $s, ENT_QUOTES); }
 function wp_json_encode($v) { return json_encode($v); }
 function number_format_i18n($n, $d = 0) { return number_format((float) $n, $d); }
@@ -51,8 +54,8 @@ $redacted = Honeill_Qr_Codes_Logger::redact(array('pass' => 'hunter2', 'wifi' =>
 check('logger redacts Wi-Fi passwords', $redacted['pass'] === '[redacted]' && $redacted['wifi']['password'] === '[redacted]' && $redacted['slug'] === 'menu');
 
 require dirname(__DIR__) . '/vendor-prefixed/autoload.php';
-$options = new Honeill\QrCodes\Vendor\chillerlan\QRCode\QROptions(array('outputBase64' => false));
-$svg = (new Honeill\QrCodes\Vendor\chillerlan\QRCode\QRCode($options))->render('https://example.com');
+$qr_options = new Honeill\QrCodes\Vendor\chillerlan\QRCode\QROptions(array('outputBase64' => false));
+$svg = (new Honeill\QrCodes\Vendor\chillerlan\QRCode\QRCode($qr_options))->render('https://example.com');
 check('bundled library renders under the prefixed namespace', strpos($svg, '<svg') !== false);
 check('the library is not loaded under its own namespace (no clash with other plugins)', !class_exists('chillerlan\QRCode\QRCode', false));
 
@@ -113,6 +116,21 @@ if (function_exists('imagecreatetruecolor')) {
     check('PNG at 5 cm is 591 px and reads back', getimagesizefromstring($png)[0] === 591 && (string) (new QRCode())->readFromBlob($png) === 'https://example.com/print');
     check('printed too small warns', count(Honeill_Qr_Codes_Renderer::check(str_repeat('https://example.com/long/', 10), array(), '', 1.5)['warnings']) === 1);
 }
+
+
+// Managed codes and the redirect (pure parts)
+require dirname(__DIR__) . '/includes/block.php';
+require dirname(__DIR__) . '/includes/codes.php';
+require dirname(__DIR__) . '/includes/redirect.php';
+require dirname(__DIR__) . '/includes/reports.php';
+$code = array('id' => 1, 'title' => 'Menu', 'status' => 'publish', 'type' => 'url', 'fields' => array('url' => 'https://example.com/menu?table=4'), 'style' => array(), 'tracked' => true, 'slug' => 'summer-menu', 'utm' => array('utm_campaign' => 'summer'));
+check('tracked link: printed code is the short link', honeill_qr_codes_code_payload($code) === 'https://example.test/qr/summer-menu/');
+check('tracked link: redirect keeps the link\'s own query and adds site UTM, overrides and the slug', honeill_qr_codes_destination($code) === 'https://example.com/menu?table=4&utm_source=example-caf-ltd&utm_medium=qr&utm_campaign=summer&utm_content=summer-menu');
+check('untracked link: printed code goes straight to the destination', honeill_qr_codes_code_payload(array_merge($code, array('tracked' => false, 'slug' => ''))) === 'https://example.com/menu?table=4&utm_source=example-caf-ltd&utm_medium=qr&utm_campaign=summer');
+check('tracked text message redirects to an sms: link with the message encoded', honeill_qr_codes_destination(array_merge($code, array('type' => 'sms', 'fields' => array('number' => '07700 900123', 'message' => 'Table 4 please')))) === 'sms:07700900123?body=Table%204%20please');
+check('Wi-Fi codes can\'t be tracked, so they always encode the network', strpos(honeill_qr_codes_code_payload(array_merge($code, array('type' => 'wifi', 'fields' => array('ssid' => 'Cafe', 'security' => 'nopass')))), 'WIFI:') === 0);
+check('link previews and crawlers aren\'t counted as scans', honeill_qr_codes_is_bot('Slackbot-LinkExpanding 1.0') && honeill_qr_codes_is_bot('facebookexternalhit/1.1') && honeill_qr_codes_is_bot('WhatsApp/2.23') && !honeill_qr_codes_is_bot('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1'));
+check('CSV cells can\'t become spreadsheet formulas', honeill_qr_codes_csv_cell('=HYPERLINK("x")') === "'=HYPERLINK(\"x\")" && honeill_qr_codes_csv_cell('@sum') === "'@sum" && honeill_qr_codes_csv_cell('Menu') === 'Menu');
 
 echo $failures ? "\n{$failures} check(s) failed.\n" : "\nAll checks passed.\n";
 exit($failures ? 1 : 0);

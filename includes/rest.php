@@ -24,7 +24,23 @@ function honeill_qr_codes_rest_routes() {
         'methods' => 'POST',
         'callback' => 'honeill_qr_codes_rest_preview',
         'permission_callback' => $can_edit,
-        'args' => $common + array('print_cm' => array('type' => 'number', 'default' => 0)),
+        'args' => $common + array('print_cm' => array('type' => 'number', 'default' => 0), 'codeId' => array('type' => 'integer', 'default' => 0)),
+    ));
+    register_rest_route('honeill-qr-codes/v1', '/codes', array(
+        'methods' => 'POST',
+        'callback' => 'honeill_qr_codes_rest_create_code',
+        'permission_callback' => $can_edit,
+        'args' => $common + array(
+            'title' => array('type' => 'string', 'default' => ''),
+            'slug' => array('type' => 'string', 'default' => ''),
+        ),
+    ));
+    register_rest_route('honeill-qr-codes/v1', '/codes/(?P<id>\\d+)', array(
+        'methods' => 'GET',
+        'callback' => 'honeill_qr_codes_rest_get_code',
+        'permission_callback' => static function (WP_REST_Request $request) {
+            return current_user_can('edit_post', (int) $request['id']);
+        },
     ));
     register_rest_route('honeill-qr-codes/v1', '/download', array(
         'methods' => 'POST',
@@ -48,6 +64,14 @@ function honeill_qr_codes_rest_input(WP_REST_Request $request) {
 }
 
 function honeill_qr_codes_rest_preview(WP_REST_Request $request) {
+    $code = $request['codeId'] ? honeill_qr_codes_code((int) $request['codeId']) : null;
+    if ($code && current_user_can('edit_post', $code['id'])) {
+        try {
+            return array('svg' => honeill_qr_codes_code_svg($code, trim((string) $request['label'])), 'errors' => array(), 'warnings' => array());
+        } catch (Throwable $e) {
+            return array('svg' => '', 'errors' => array($e->getMessage()), 'warnings' => array());
+        }
+    }
     try {
         list($payload, $style, $label) = honeill_qr_codes_rest_input($request);
     } catch (InvalidArgumentException $e) {
@@ -90,5 +114,62 @@ function honeill_qr_codes_rest_download(WP_REST_Request $request) {
         'filename' => 'qr-code' . ($request['format'] === 'png' ? '-' . (int) $request['cm'] . 'cm.png' : '.svg'),
         'mime' => $mime,
         'data' => base64_encode($body), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- binary file in a JSON response
+    );
+}
+
+/** The block's "Track scans": saves its current options as a tracked code under Tools → QR Codes. */
+function honeill_qr_codes_rest_create_code(WP_REST_Request $request) {
+    $type = (string) $request['type'];
+    if (!in_array($type === 'page' ? 'url' : $type, HONEILL_QR_CODES_TRACKABLE, true)) {
+        return new WP_Error('honeill_qr_codes_not_trackable', __('Scans can be counted for links, emails, calls, text messages and map locations.', 'honeill-qr-codes'), array('status' => 400));
+    }
+    $fields = array_map('sanitize_text_field', array_map('strval', array_filter((array) $request['fields'], 'is_scalar')));
+    if ($type === 'page') {
+        $type = 'url';
+    }
+    try {
+        Honeill_Qr_Codes_Payload::build($type, $fields);
+    } catch (InvalidArgumentException $e) {
+        return new WP_Error('honeill_qr_codes_invalid', $e->getMessage(), array('status' => 400));
+    }
+    $title = sanitize_text_field((string) $request['title']) ?: __('QR code', 'honeill-qr-codes');
+    $base = substr(trim((string) preg_replace('/[^a-z0-9-]+/', '-', sanitize_title((string) $request['slug'] ?: $title)), '-'), 0, 60);
+    $base = strlen($base) >= 3 ? $base : 'qr-code';
+    $slug = $base;
+    for ($i = 2; honeill_qr_codes_slug_problem($slug, 0) !== ''; $i++) {
+        $slug = $base . '-' . $i;
+    }
+    $id = wp_insert_post(array('post_type' => 'honeill_qr', 'post_status' => 'publish', 'post_title' => $title), true);
+    if (is_wp_error($id)) {
+        return $id;
+    }
+    $utm = array();
+    foreach (array('utm_source', 'utm_medium', 'utm_campaign') as $key) {
+        $utm[$key] = sanitize_text_field((string) (((array) $request['utm'])[$key] ?? ''));
+    }
+    update_post_meta($id, '_honeill_qr_type', $type);
+    update_post_meta($id, '_honeill_qr_fields', $fields);
+    update_post_meta($id, '_honeill_qr_style', Honeill_Qr_Codes_Renderer::normalise((array) $request['style']));
+    update_post_meta($id, '_honeill_qr_tracked', 1);
+    update_post_meta($id, '_honeill_qr_slug', $slug);
+    update_post_meta($id, '_honeill_qr_utm', $utm);
+    return honeill_qr_codes_rest_get_code(new WP_REST_Request('GET', '/honeill-qr-codes/v1/codes/' . $id), $id);
+}
+
+function honeill_qr_codes_rest_get_code(WP_REST_Request $request, int $id = 0) {
+    $code = honeill_qr_codes_code($id ?: (int) $request['id']);
+    if (!$code) {
+        return new WP_Error('honeill_qr_codes_missing', __('That QR code no longer exists.', 'honeill-qr-codes'), array('status' => 404));
+    }
+    $totals = honeill_qr_codes_scan_totals()[$code['id']] ?? array('last_30' => 0, 'total' => 0);
+    return array(
+        'id' => $code['id'],
+        'title' => $code['title'],
+        'status' => $code['status'],
+        'tracked' => $code['tracked'],
+        'short_url' => $code['tracked'] && $code['slug'] !== '' ? honeill_qr_codes_short_url($code['slug']) : '',
+        'edit_url' => (string) get_edit_post_link($code['id'], 'raw'),
+        'scans_30' => $totals['last_30'],
+        'scans_total' => $totals['total'],
     );
 }

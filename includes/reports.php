@@ -1,0 +1,146 @@
+<?php
+/**
+ * Scan reports: columns on Tools → QR Codes, a 90-day chart on each code, a dashboard widget and a CSV export.
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+add_filter('manage_honeill_qr_posts_columns', 'honeill_qr_codes_columns');
+function honeill_qr_codes_columns($columns) {
+    $date = $columns['date'] ?? null;
+    unset($columns['date']);
+    $columns['honeill_qr_type'] = __('Opens', 'honeill-qr-codes');
+    $columns['honeill_qr_link'] = __('Short link', 'honeill-qr-codes');
+    $columns['honeill_qr_30'] = __('Scans (30 days)', 'honeill-qr-codes');
+    $columns['honeill_qr_total'] = __('Scans (all time)', 'honeill-qr-codes');
+    if ($date) {
+        $columns['date'] = $date;
+    }
+    return $columns;
+}
+
+add_action('manage_honeill_qr_posts_custom_column', 'honeill_qr_codes_column', 10, 2);
+function honeill_qr_codes_column($column, $post_id) {
+    $code = honeill_qr_codes_code((int) $post_id);
+    $totals = honeill_qr_codes_scan_totals()[(int) $post_id] ?? array('last_30' => 0, 'total' => 0);
+    switch ($column) {
+        case 'honeill_qr_type':
+            echo esc_html(Honeill_Qr_Codes_Payload::types()[$code['type']] ?? $code['type']);
+            break;
+        case 'honeill_qr_link':
+            echo $code['tracked'] && $code['slug'] !== '' ? '<code>/qr/' . esc_html($code['slug']) . '</code>' : '<span aria-hidden="true">—</span><span class="screen-reader-text">' . esc_html__('Not tracked', 'honeill-qr-codes') . '</span>';
+            break;
+        case 'honeill_qr_30':
+            echo esc_html(number_format_i18n($totals['last_30']));
+            break;
+        case 'honeill_qr_total':
+            echo esc_html(number_format_i18n($totals['total']));
+            break;
+    }
+}
+
+add_action('add_meta_boxes_honeill_qr', 'honeill_qr_codes_report_box');
+function honeill_qr_codes_report_box(WP_Post $post) {
+    if (honeill_qr_codes_code($post->ID)['tracked']) {
+        add_meta_box('honeill-qr-report', __('Scans in the last 90 days', 'honeill-qr-codes'), 'honeill_qr_codes_render_report', 'honeill_qr', 'normal', 'low');
+    }
+}
+
+function honeill_qr_codes_render_report(WP_Post $post) {
+    $days = honeill_qr_codes_daily($post->ID, 90);
+    $max = max(1, max($days));
+    $total = array_sum($days);
+    $w = 3;
+    $h = 80;
+    /* translators: %s: number of scans. */
+    $summary = sprintf(_n('%s scan in the last 90 days.', '%s scans in the last 90 days.', $total, 'honeill-qr-codes'), number_format_i18n($total));
+    echo '<p>' . esc_html($summary) . '</p>';
+    echo '<svg viewBox="0 0 ' . (count($days) * $w) . ' ' . (int) $h . '" preserveAspectRatio="none" style="width:100%;height:120px;display:block;background:#f6f7f7" role="img" aria-label="' . esc_attr($summary) . '">';
+    $x = 0;
+    foreach ($days as $day => $scans) {
+        $bh = $scans ? max(1, round($scans / $max * ($h - 2))) : 0;
+        echo '<rect x="' . esc_attr((string) $x) . '" y="' . esc_attr((string) ($h - $bh)) . '" width="' . esc_attr((string) ($w - 1)) . '" height="' . esc_attr((string) $bh) . '" fill="#2271b1"><title>' . esc_html(wp_date(get_option('date_format'), strtotime($day)) . ': ' . $scans) . '</title></rect>';
+        $x += $w;
+    }
+    echo '</svg>';
+    echo '<details><summary>' . esc_html__('Show as a table', 'honeill-qr-codes') . '</summary><table class="widefat striped"><thead><tr><th scope="col">' . esc_html__('Day', 'honeill-qr-codes') . '</th><th scope="col">' . esc_html__('Scans', 'honeill-qr-codes') . '</th></tr></thead><tbody>';
+    foreach (array_reverse($days, true) as $day => $scans) {
+        if ($scans) {
+            echo '<tr><td>' . esc_html(wp_date(get_option('date_format'), strtotime($day))) . '</td><td>' . esc_html(number_format_i18n($scans)) . '</td></tr>';
+        }
+    }
+    echo '</tbody></table></details>';
+    $url = wp_nonce_url(admin_url('admin-post.php?action=honeill_qr_codes_csv&code=' . $post->ID), 'honeill_qr_codes_csv');
+    echo '<p><a class="button" href="' . esc_url($url) . '">' . esc_html__('Export this code\'s scans (CSV)', 'honeill-qr-codes') . '</a></p>';
+}
+
+add_action('wp_dashboard_setup', 'honeill_qr_codes_dashboard_widget');
+function honeill_qr_codes_dashboard_widget() {
+    if (current_user_can('edit_posts') && honeill_qr_codes_scan_totals()) {
+        wp_add_dashboard_widget('honeill_qr_codes', __('QR code scans', 'honeill-qr-codes'), 'honeill_qr_codes_render_widget');
+    }
+}
+
+function honeill_qr_codes_render_widget() {
+    global $wpdb;
+    $since7 = wp_date('Y-m-d', time() - 6 * DAY_IN_SECONDS);
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one small aggregate for the dashboard
+    $last7 = (int) $wpdb->get_var($wpdb->prepare('SELECT SUM(scans) FROM %i WHERE day >= %s', honeill_qr_codes_scans_table(), $since7));
+    $totals = honeill_qr_codes_scan_totals();
+    $last30 = array_sum(array_column($totals, 'last_30'));
+    uasort($totals, static function ($a, $b) {
+        return $b['last_30'] <=> $a['last_30'];
+    });
+    echo '<p>' . esc_html(sprintf(/* translators: 1: scans in 7 days, 2: scans in 30 days. */ __('%1$s scans in the last 7 days, %2$s in the last 30.', 'honeill-qr-codes'), number_format_i18n($last7), number_format_i18n($last30))) . '</p>';
+    $top = array_slice(array_filter($totals, static function ($t) {
+        return $t['last_30'] > 0;
+    }), 0, 5, true);
+    if ($top) {
+        echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__('Most scanned (30 days)', 'honeill-qr-codes') . '</th><th scope="col">' . esc_html__('Scans', 'honeill-qr-codes') . '</th></tr></thead><tbody>';
+        foreach ($top as $id => $t) {
+            echo '<tr><td><a href="' . esc_url((string) get_edit_post_link($id)) . '">' . esc_html(get_the_title($id) ?: __('(no title)', 'honeill-qr-codes')) . '</a></td><td>' . esc_html(number_format_i18n($t['last_30'])) . '</td></tr>';
+        }
+        echo '</tbody></table>';
+    }
+    $url = wp_nonce_url(admin_url('admin-post.php?action=honeill_qr_codes_csv'), 'honeill_qr_codes_csv');
+    echo '<p><a href="' . esc_url(admin_url('edit.php?post_type=honeill_qr')) . '">' . esc_html__('All QR codes', 'honeill-qr-codes') . '</a> · <a href="' . esc_url($url) . '">' . esc_html__('Export all scans (CSV)', 'honeill-qr-codes') . '</a></p>';
+}
+
+/** A CSV cell that spreadsheet apps won't run as a formula. */
+function honeill_qr_codes_csv_cell($value) {
+    $value = (string) $value;
+    return preg_match('/^[=+\-@\t\r]/', $value) ? "'" . $value : $value;
+}
+
+add_action('admin_post_honeill_qr_codes_csv', 'honeill_qr_codes_csv');
+function honeill_qr_codes_csv() {
+    check_admin_referer('honeill_qr_codes_csv');
+    if (!current_user_can('edit_posts')) {
+        wp_die(esc_html__('You do not have permission to do this.', 'honeill-qr-codes'), '', array('response' => 403));
+    }
+    global $wpdb;
+    $code_id = isset($_GET['code']) ? absint($_GET['code']) : 0;
+    $table = honeill_qr_codes_scans_table();
+    // phpcs:disable WordPress.DB.DirectDatabaseQuery -- an export of the plugin's own table
+    $rows = $code_id
+        ? $wpdb->get_results($wpdb->prepare('SELECT code_id, day, scans FROM %i WHERE code_id = %d ORDER BY day', $table, $code_id))
+        : $wpdb->get_results($wpdb->prepare('SELECT code_id, day, scans FROM %i ORDER BY code_id, day', $table));
+    // phpcs:enable
+    nocache_headers();
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="qr-code-scans-' . wp_date('Y-m-d') . '.csv"');
+    $out = fopen('php://output', 'w');
+    fputcsv($out, array('code', 'short_link', 'day', 'scans'));
+    $names = array();
+    foreach ((array) $rows as $row) {
+        $id = (int) $row->code_id;
+        if (!isset($names[$id])) {
+            $names[$id] = array(get_the_title($id), (string) get_post_meta($id, '_honeill_qr_slug', true));
+        }
+        fputcsv($out, array(honeill_qr_codes_csv_cell($names[$id][0]), honeill_qr_codes_csv_cell($names[$id][1]), $row->day, (int) $row->scans));
+    }
+    fclose($out); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- php://output
+    exit;
+}

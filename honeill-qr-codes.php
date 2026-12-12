@@ -45,7 +45,14 @@ function honeill_qr_codes_boot() {
     require_once __DIR__ . '/includes/renderer.php';
     require_once __DIR__ . '/includes/block.php';
     require_once __DIR__ . '/includes/rest.php';
+    require_once __DIR__ . '/includes/codes.php';
+    require_once __DIR__ . '/includes/redirect.php';
+    require_once __DIR__ . '/includes/reports.php';
+    require_once __DIR__ . '/includes/health.php';
     require_once __DIR__ . '/includes/admin.php';
+    if (defined('WP_CLI') && WP_CLI) {
+        require_once __DIR__ . '/includes/cli.php';
+    }
 }
 
 function honeill_qr_codes_requires_notice() {
@@ -58,6 +65,18 @@ function honeill_qr_codes_requires_notice() {
 register_activation_hook(__FILE__, 'honeill_qr_codes_activate');
 function honeill_qr_codes_activate() {
     Honeill_Qr_Codes_Logger::maybe_install();
+    if (honeill_qr_codes_ready()) {
+        require_once __DIR__ . '/vendor-prefixed/autoload.php';
+        require_once __DIR__ . '/includes/payload.php';
+        require_once __DIR__ . '/includes/renderer.php';
+        require_once __DIR__ . '/includes/block.php';
+        require_once __DIR__ . '/includes/codes.php';
+        require_once __DIR__ . '/includes/redirect.php';
+        honeill_qr_codes_install_scans();
+        honeill_qr_codes_register_post_type();
+        honeill_qr_codes_rewrite();
+        flush_rewrite_rules();
+    }
     if (!wp_next_scheduled('honeill_qr_codes_daily')) {
         wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'honeill_qr_codes_daily');
     }
@@ -66,6 +85,7 @@ function honeill_qr_codes_activate() {
 register_deactivation_hook(__FILE__, 'honeill_qr_codes_deactivate');
 function honeill_qr_codes_deactivate() {
     wp_clear_scheduled_hook('honeill_qr_codes_daily');
+    delete_option('rewrite_rules'); // rebuilt on the next request without the /qr/ rule
 }
 
 add_action('honeill_qr_codes_daily', array('Honeill_Qr_Codes_Logger', 'prune'));

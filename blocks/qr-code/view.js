@@ -1,0 +1,13 @@
+/* Honeill QR Codes: after a tracked scan lands on this site, tell analytics once, if consent allows. No cookies or storage. */
+( function () {
+	var params = new URLSearchParams( window.location.search );
+	var code = params.get( 'utm_content' );
+	if ( params.get( 'utm_medium' ) !== 'qr' || ! code ) {
+		return;
+	}
+	if ( typeof window.wp_has_consent === 'function' && ! window.wp_has_consent( 'statistics' ) ) {
+		return;
+	}
+	window.dataLayer = window.dataLayer || [];
+	window.dataLayer.push( { event: 'qr_scan', qr_code: code } );
+} )();
