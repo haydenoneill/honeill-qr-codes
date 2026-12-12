@@ -1,0 +1,5 @@
+.honeill-qr { margin-left: auto; margin-right: auto; }
+.honeill-qr.alignleft { margin-left: 0; }
+.honeill-qr.alignright { margin-right: 0; }
+.honeill-qr svg { display: block; width: 100%; height: auto; }
+.honeill-qr figcaption { margin-top: 0.5em; text-align: center; overflow-wrap: anywhere; font-size: 0.875em; }

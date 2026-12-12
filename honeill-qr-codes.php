@@ -41,6 +41,10 @@ function honeill_qr_codes_boot() {
         return;
     }
     require_once __DIR__ . '/vendor-prefixed/autoload.php';
+    require_once __DIR__ . '/includes/payload.php';
+    require_once __DIR__ . '/includes/renderer.php';
+    require_once __DIR__ . '/includes/block.php';
+    require_once __DIR__ . '/includes/rest.php';
     require_once __DIR__ . '/includes/admin.php';
 }
 

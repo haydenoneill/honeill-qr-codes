@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings → Honeill QR Codes: settings and the log.
+ * Settings → Honeill QR Codes: Settings and Diagnostics tabs.
  */
 
 if (!defined('ABSPATH')) {
@@ -16,7 +16,7 @@ function honeill_qr_codes_menu() {
 function honeill_qr_codes_tabs() {
     return array(
         'settings' => __('Settings', 'honeill-qr-codes'),
-        'logs' => __('Logs', 'honeill-qr-codes'),
+        'diagnostics' => __('Diagnostics', 'honeill-qr-codes'),
     );
 }
 
@@ -48,8 +48,8 @@ function honeill_qr_codes_settings_page() {
         printf('<div class="notice notice-%s"><p>%s</p></div>', esc_attr($notice['type']), esc_html($notice['msg']));
     }
 
-    if ($tab === 'logs') {
-        honeill_qr_codes_logs_tab();
+    if ($tab === 'diagnostics') {
+        honeill_qr_codes_diagnostics_tab();
     } else {
         echo '<h2>' . esc_html__('Usage statistics', 'honeill-qr-codes') . '</h2>';
         Honeill_Qr_Codes_Telemetry::render_setting();
@@ -70,11 +70,11 @@ function honeill_qr_codes_handle_log() {
         Honeill_Qr_Codes_Logger::set_level(isset($_POST['level']) ? absint($_POST['level']) : Honeill_Qr_Codes_Logger::WARNING);
         honeill_qr_codes_set_notice('success', __('Logging level saved.', 'honeill-qr-codes'));
     }
-    wp_safe_redirect(add_query_arg('tab', 'logs', honeill_qr_codes_settings_url()));
+    wp_safe_redirect(add_query_arg('tab', 'diagnostics', honeill_qr_codes_settings_url()));
     exit;
 }
 
-function honeill_qr_codes_logs_tab() {
+function honeill_qr_codes_diagnostics_tab() {
     $level = Honeill_Qr_Codes_Logger::level();
     $setting = get_option('honeill_qr_codes_log_level', array());
     $names = array(1 => __('Error', 'honeill-qr-codes'), 2 => __('Warning', 'honeill-qr-codes'), 3 => __('Info', 'honeill-qr-codes'), 4 => __('Debug', 'honeill-qr-codes'));
