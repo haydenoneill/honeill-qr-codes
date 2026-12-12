@@ -61,7 +61,7 @@ function honeill_qr_codes_rest_input(WP_REST_Request $request) {
     $type = (string) $request['type'];
     $fields = (array) $request['fields'];
     if ($type === 'page' && empty($fields['url'])) {
-        throw new InvalidArgumentException(__('Save the page first: "This page" uses its address.', 'honeill-qr-codes'));
+        throw new InvalidArgumentException(__('Save the page first: "This page" uses its address.', 'honeill-qr-codes')); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- plain text, sent as JSON and escaped where shown
     }
     $payload = honeill_qr_codes_payload($type, $fields, array_map('strval', array_filter((array) $request['utm'], 'is_scalar')));
     $style = Honeill_Qr_Codes_Renderer::normalise((array) $request['style']);
