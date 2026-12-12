@@ -25,6 +25,7 @@ function esc_url($s) { return (string) $s; }
 function admin_url($p = '') { return 'https://example.test/wp-admin/' . $p; }
 function get_option($k, $d = false) { return $GLOBALS['options'][$k] ?? $d; }
 function wp_hash($s) { return hash('sha256', 'salt' . $s); }
+function wp_parse_url($url, $component = -1) { return parse_url($url, $component); }
 function esc_attr($s) { return htmlspecialchars((string) $s, ENT_QUOTES); }
 function wp_json_encode($v) { return json_encode($v); }
 function number_format_i18n($n, $d = 0) { return number_format((float) $n, $d); }

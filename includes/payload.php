@@ -137,7 +137,7 @@ final class Honeill_Qr_Codes_Payload
     /** http(s) only: a QR code must never point at javascript:, data: or a local file. */
     public static function url(string $url): string
     {
-        $parts = parse_url($url);
+        $parts = wp_parse_url($url);
         if ($url === '' || !is_array($parts) || !in_array(strtolower($parts['scheme'] ?? ''), array('http', 'https'), true) || empty($parts['host']) || preg_match('/\s/', $url)) {
             throw new InvalidArgumentException(__('Enter a full web address starting with https:// or http://.', 'honeill-qr-codes'));
         }
@@ -156,7 +156,7 @@ final class Honeill_Qr_Codes_Payload
             $fragment = substr($url, $hash);
             $url = substr($url, 0, $hash);
         }
-        parse_str((string) parse_url($url, PHP_URL_QUERY), $existing);
+        parse_str((string) wp_parse_url($url, PHP_URL_QUERY), $existing);
         $add = array();
         foreach (array('utm_source', 'utm_medium', 'utm_campaign', 'utm_content') as $key) {
             if (isset($utm[$key]) && $utm[$key] !== '' && !array_key_exists($key, $existing)) {
