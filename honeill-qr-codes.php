@@ -91,7 +91,7 @@ function honeill_qr_codes_deactivate() {
 add_action('honeill_qr_codes_daily', array('Honeill_Qr_Codes_Logger', 'prune'));
 
 function honeill_qr_codes_settings_url() {
-    return admin_url('options-general.php?page=honeill-qr-codes');
+    return admin_url('tools.php?page=honeill-qr-codes');
 }
 
 add_filter('plugin_action_links_' . plugin_basename(__FILE__), 'honeill_qr_codes_action_links');

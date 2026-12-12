@@ -305,7 +305,7 @@
 						)
 					) : a.codeId && saved[ 0 ] && saved[ 0 ].missing ? el( components.Notice, { status: 'warning', isDismissible: false, actions: [ { label: __( 'Use this block\'s own settings', 'honeill-qr-codes' ), onClick: function () { props.setAttributes( { codeId: 0 } ); } } ] }, __( 'The saved code this block used has been deleted.', 'honeill-qr-codes' ) )
 					: el( 'div', null,
-						el( 'p', { className: 'components-base-control__help' }, __( 'Saves this code under Tools → QR Codes with a short link on your site that counts each scan, then sends people on. You can change where it goes later without reprinting.', 'honeill-qr-codes' ) ),
+						el( 'p', { className: 'components-base-control__help' }, __( 'Saves this code under Tools → Honeill QR Codes with a short link on your site that counts each scan, then sends people on. You can change where it goes later without reprinting.', 'honeill-qr-codes' ) ),
 						el( components.Button, { variant: 'secondary', onClick: startTracking, disabled: p.errors.length > 0 }, __( 'Count scans of this code', 'honeill-qr-codes' ) ),
 						trackNotice[ 0 ] ? el( components.Notice, { status: 'error', isDismissible: false }, trackNotice[ 0 ] ) : null
 					)

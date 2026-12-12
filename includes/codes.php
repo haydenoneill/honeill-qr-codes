@@ -1,6 +1,6 @@
 <?php
 /**
- * Managed codes (Tools → QR Codes): a private post type holding a code's content, style and tracking,
+ * Managed codes (Tools → Honeill QR Codes): a private post type holding a code's content, style and tracking,
  * with its own edit screen, downloads, and the settings shared by every code.
  */
 
@@ -25,7 +25,7 @@ add_action('init', 'honeill_qr_codes_register_post_type');
 function honeill_qr_codes_register_post_type() {
     register_post_type('honeill_qr', array(
         'labels' => array(
-            'name' => __('QR Codes', 'honeill-qr-codes'),
+            'name' => __('Honeill QR Codes', 'honeill-qr-codes'),
             'singular_name' => __('QR Code', 'honeill-qr-codes'),
             'add_new' => __('Add QR Code', 'honeill-qr-codes'),
             'add_new_item' => __('Add QR Code', 'honeill-qr-codes'),
@@ -33,8 +33,8 @@ function honeill_qr_codes_register_post_type() {
             'search_items' => __('Search QR Codes', 'honeill-qr-codes'),
             'not_found' => __('No QR codes yet.', 'honeill-qr-codes'),
             'not_found_in_trash' => __('No QR codes in the bin.', 'honeill-qr-codes'),
-            'all_items' => __('QR Codes', 'honeill-qr-codes'),
-            'menu_name' => __('QR Codes', 'honeill-qr-codes'),
+            'all_items' => __('Honeill QR Codes', 'honeill-qr-codes'),
+            'menu_name' => __('Honeill QR Codes', 'honeill-qr-codes'),
         ),
         'public' => false,
         'publicly_queryable' => false,
@@ -263,7 +263,7 @@ function honeill_qr_codes_box_tracking(WP_Post $post) {
     foreach (array('utm_source' => __('Source', 'honeill-qr-codes'), 'utm_medium' => __('Medium', 'honeill-qr-codes'), 'utm_campaign' => __('Campaign', 'honeill-qr-codes')) as $key => $label) {
         echo '<p><label for="honeill-qr-' . esc_attr($key) . '">' . esc_html($label) . '</label><br><input type="text" id="honeill-qr-' . esc_attr($key) . '" name="honeill_qr[utm][' . esc_attr($key) . ']" value="' . esc_attr((string) ($code['utm'][$key] ?? '')) . '" placeholder="' . esc_attr($settings[$key]) . '" class="widefat"></p>';
     }
-    echo '<p class="description">' . esc_html__('Empty uses the site defaults from Settings → Honeill QR Codes. The short link name is added as utm_content.', 'honeill-qr-codes') . '</p></details>';
+    echo '<p class="description">' . esc_html__('Empty uses the site defaults from Tools → Honeill QR Codes → Settings. The short link name is added as utm_content.', 'honeill-qr-codes') . '</p></details>';
     echo '</div>';
 }
 

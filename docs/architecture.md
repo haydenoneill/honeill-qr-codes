@@ -108,7 +108,7 @@ Errors block saving a managed code and producing a download, with a plain-langua
 
 ## Managed codes (F8)
 
-`honeill_qr` is a private post type: `public` and `publicly_queryable` false, `show_ui` true, menu under Tools → QR Codes, `capability_type` `post` mapped to `edit_posts` for editing and `manage_options` for settings. The title is the code's name. Meta, all prefixed `_honeill_qr_`:
+`honeill_qr` is a private post type: `public` and `publicly_queryable` false, `show_ui` true, one menu item, Tools → Honeill QR Codes, whose QR codes, Settings and Diagnostics tabs join the list and the settings page, `capability_type` `post` mapped to `edit_posts` for editing and `manage_options` for settings. The title is the code's name. Meta, all prefixed `_honeill_qr_`:
 - `type`, `fields` (the type's fields as an array), `style`;
 - `tracked`, `slug`, `destination`, `utm` (overrides);
 - `svg` and `svg_hash` (the cache).

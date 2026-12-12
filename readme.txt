@@ -37,7 +37,7 @@ Every code is test-scanned as you edit it. You're warned straight away if the co
 
 **Count your scans (optional)**
 
-Save a code under **Tools → QR Codes** and turn on scan counting. The code then opens a short link on your own site, like `example.com/qr/summer-menu`, which counts the scan and sends people on. You can:
+Save a code under **Tools → Honeill QR Codes** and turn on scan counting. The code then opens a short link on your own site, like `example.com/qr/summer-menu`, which counts the scan and sends people on. You can:
 
 * see scans per day for each code, with totals on your dashboard, and export them as CSV
 * change where a printed code sends people, without reprinting it
@@ -81,8 +81,8 @@ Optional usage statistics:
 == Installation ==
 
 1. Install and activate the plugin.
-2. Add the **QR Code** block to a page and choose what it opens, or go to **Tools → QR Codes** to save a code you'll reuse or want to count scans for.
-3. Optional: set your campaign (UTM) defaults and the Google Analytics event under **Settings → Honeill QR Codes**.
+2. Add the **QR Code** block to a page and choose what it opens, or go to **Tools → Honeill QR Codes** to save a code you'll reuse or want to count scans for.
+3. Optional: set your campaign (UTM) defaults and the Google Analytics event on the **Settings** tab of **Tools → Honeill QR Codes**.
 
 The plugin needs PHP 8.2 or later with the mbstring extension. PNG downloads and the test scan also need the GD extension, which almost every host has.
 
@@ -94,7 +94,7 @@ Codes that open something directly (a link without scan counting, Wi-Fi, a conta
 
 = Can I change where a printed code goes? =
 
-Yes, if it counts scans: edit the code under Tools → QR Codes and change its link. The printed code opens your short link, which sends people wherever the code now points. The short link name itself is locked once the code has been scanned, so printed codes never break.
+Yes, if it counts scans: edit the code under Tools → Honeill QR Codes and change its link. The printed code opens your short link, which sends people wherever the code now points. The short link name itself is locked once the code has been scanned, so printed codes never break.
 
 = Why won't it let me save my code? =
 
@@ -114,11 +114,11 @@ No. Each scan adds one to that code's count for the day. Nothing about the perso
 
 = The short links say "page not found". =
 
-Go to Settings → Honeill QR Codes → Diagnostics and click "Repair short links". If they still don't work, check Tools → Site Health: it warns if a page or another plugin uses /qr/, or if a page cache is in the way.
+Go to Tools → Honeill QR Codes → Diagnostics and click "Repair short links". If they still don't work, check Tools → Site Health: it warns if a page or another plugin uses /qr/, or if a page cache is in the way.
 
 = Where can I see what went wrong? =
 
-Settings → Honeill QR Codes → Diagnostics. It records problems by default, and you can record more detail for 24 hours while looking into one. "Copy for support" gives you a plain-text version with secrets removed. Wi-Fi passwords, IP addresses and browser details are never recorded.
+Tools → Honeill QR Codes → Diagnostics. It records problems by default, and you can record more detail for 24 hours while looking into one. "Copy for support" gives you a plain-text version with secrets removed. Wi-Fi passwords, IP addresses and browser details are never recorded.
 
 == Bundled libraries ==
 

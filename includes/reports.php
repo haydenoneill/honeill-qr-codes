@@ -1,6 +1,6 @@
 <?php
 /**
- * Scan reports: columns on Tools → QR Codes, a 90-day chart on each code, a dashboard widget and a CSV export.
+ * Scan reports: columns on Tools → Honeill QR Codes, a 90-day chart on each code, a dashboard widget and a CSV export.
  */
 
 if (!defined('ABSPATH')) {

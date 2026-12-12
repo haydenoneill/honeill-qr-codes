@@ -110,7 +110,7 @@ function honeill_qr_codes_figure(array $a) {
     try {
         $code = !empty($a['codeId']) ? honeill_qr_codes_code((int) $a['codeId']) : null;
         if ($code) {
-            // A saved code (Tools → QR Codes) draws itself; the block keeps only its size and caption choices.
+            // A saved code (Tools → Honeill QR Codes) draws itself; the block keeps only its size and caption choices.
             if ($code['status'] !== 'publish') {
                 throw new InvalidArgumentException(__('The QR code it uses is not published.', 'honeill-qr-codes'));
             }
