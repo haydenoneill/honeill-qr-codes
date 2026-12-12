@@ -106,10 +106,21 @@ function honeill_qr_codes_figure(array $a) {
     if ($type === 'page') {
         $fields['url'] = (string) get_permalink();
     }
+    $label = trim((string) ($a['label'] ?? ''));
     try {
-        $payload = honeill_qr_codes_payload($type, $fields, is_array($a['utm'] ?? null) ? $a['utm'] : array());
-        $label = trim((string) ($a['label'] ?? ''));
-        $svg = honeill_qr_codes_render_svg($payload, is_array($a['style'] ?? null) ? $a['style'] : array(), $label !== '' ? $label : honeill_qr_codes_default_label($type, $fields));
+        $code = !empty($a['codeId']) ? honeill_qr_codes_code((int) $a['codeId']) : null;
+        if ($code) {
+            // A saved code (Tools → QR Codes) draws itself; the block keeps only its size and caption choices.
+            if ($code['status'] !== 'publish') {
+                throw new InvalidArgumentException(__('The QR code it uses is not published.', 'honeill-qr-codes'));
+            }
+            $type = $code['type'];
+            $fields = $code['fields'];
+            $svg = honeill_qr_codes_code_svg($code, $label);
+        } else {
+            $payload = honeill_qr_codes_payload($type, $fields, is_array($a['utm'] ?? null) ? $a['utm'] : array());
+            $svg = honeill_qr_codes_render_svg($payload, is_array($a['style'] ?? null) ? $a['style'] : array(), $label !== '' ? $label : honeill_qr_codes_default_label($type, $fields));
+        }
     } catch (Throwable $e) {
         Honeill_Qr_Codes_Logger::warning('render_failed', 'A QR code on a page couldn\'t be made.', array('type' => $type, 'reason' => $e->getMessage(), 'post' => get_the_ID()));
         return current_user_can('edit_posts') ? '<p class="honeill-qr-error">' . esc_html(sprintf(/* translators: %s: reason. */ __('QR code not shown: %s', 'honeill-qr-codes'), $e->getMessage())) . '</p>' : '';
@@ -141,7 +152,7 @@ function honeill_qr_codes_render_block($attributes) {
 }
 
 /**
- * [honeill_qr type="url" url="https://…" caption="1" size="200" fg="#000000" label="…"]
+ * [honeill_qr type="url" url="https://…" caption="1" size="200" fg="#000000" label="…"], or [honeill_qr id="123"] for a saved code.
  * Any attribute that isn't a style key or option is passed to the content type as a field.
  */
 function honeill_qr_codes_shortcode($atts) {
@@ -154,7 +165,7 @@ function honeill_qr_codes_shortcode($atts) {
             $utm['utm_' . $k] = $atts['utm_' . $k];
         }
     }
-    $options = array('type', 'label', 'caption', 'show_password', 'size');
+    $options = array('type', 'label', 'caption', 'show_password', 'size', 'id');
     $fields = array_diff_key($atts, Honeill_Qr_Codes_Renderer::DEFAULTS, array_flip($options), array('utm_source' => 1, 'utm_medium' => 1, 'utm_campaign' => 1, 'utm_content' => 1));
     return honeill_qr_codes_figure(array(
         'type' => $atts['type'] ?? 'url',
@@ -165,5 +176,6 @@ function honeill_qr_codes_shortcode($atts) {
         'caption' => !empty($atts['caption']),
         'showPassword' => !empty($atts['show_password']),
         'size' => $atts['size'] ?? 200,
+        'codeId' => isset($atts['id']) ? absint($atts['id']) : 0,
     ));
 }
