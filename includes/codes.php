@@ -428,3 +428,14 @@ function honeill_qr_codes_download() {
     echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a file download, not HTML
     exit;
 }
+
+add_action('admin_init', 'honeill_qr_codes_privacy_text');
+function honeill_qr_codes_privacy_text() {
+    if (!function_exists('wp_add_privacy_policy_content')) {
+        return;
+    }
+    $content = '<p class="privacy-policy-tutorial">' . esc_html__('QR codes are made on your own server; nothing in them is sent to another service. If a code counts scans, its short link adds one to that code\'s count for the day: no IP address, browser details, cookie or other information about the person is stored. If you turned on the Google Analytics scan event, the page someone lands on after scanning adds a "qr_scan" event (with the code\'s short link name only) to your tag manager\'s data layer, sent on under your cookie consent setup.', 'honeill-qr-codes') . '</p>'
+        . '<p><strong class="privacy-policy-tutorial">' . esc_html__('Suggested text:', 'honeill-qr-codes') . ' </strong>'
+        . esc_html__('Some of our QR codes open a short link on this website before taking you to the page or app it\'s for. We count how many times each code is scanned per day, so we know which ones are useful; we don\'t record who scanned it or anything about your device.', 'honeill-qr-codes') . '</p>';
+    wp_add_privacy_policy_content(__('Honeill QR Codes', 'honeill-qr-codes'), wp_kses_post($content));
+}

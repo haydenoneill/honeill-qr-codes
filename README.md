@@ -6,7 +6,7 @@ QR codes made on the site's own server: a block and shortcode for links, text, W
 ![Requires PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777bb4)
 ![License GPLv2+](https://img.shields.io/badge/license-GPLv2%2B-blue)
 
-**Status:** in development towards 0.1.0. Requirements, architecture and decisions are in [`docs/`](docs/).
+Requirements, architecture and decisions are in [`docs/`](docs/); the WordPress.org description and FAQs are in [`readme.txt`](readme.txt).
 
 ## Development
 
