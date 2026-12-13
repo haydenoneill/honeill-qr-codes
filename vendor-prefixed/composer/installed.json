@@ -1,6 +1,6 @@
 {
-    "packages": {
-        "2": {
+    "packages": [
+        {
             "name": "chillerlan/php-qrcode",
             "version": "6.0.1",
             "version_normalized": "6.0.1.0",
@@ -42,7 +42,7 @@
             },
             "time": "2026-03-18T21:21:07+00:00",
             "type": "library",
-            "installation-source": "source",
+            "installation-source": "dist",
             "autoload": {
                 "psr-4": {
                     "Honeill\\QrCodes\\Vendor\\chillerlan\\QRCode\\": "src"
@@ -100,7 +100,7 @@
             ],
             "install-path": "../chillerlan/php-qrcode"
         },
-        "3": {
+        {
             "name": "chillerlan/php-settings-container",
             "version": "3.3.0",
             "version_normalized": "3.3.0.0",
@@ -130,7 +130,7 @@
             },
             "time": "2026-03-20T21:10:52+00:00",
             "type": "library",
-            "installation-source": "source",
+            "installation-source": "dist",
             "autoload": {
                 "psr-4": {
                     "Honeill\\QrCodes\\Vendor\\chillerlan\\Settings\\": "src"
@@ -172,7 +172,7 @@
             ],
             "install-path": "../chillerlan/php-settings-container"
         }
-    },
+    ],
     "dev": false,
     "dev-package-names": []
 }

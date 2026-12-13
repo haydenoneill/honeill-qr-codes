@@ -4,7 +4,7 @@
     'name' => 'haydenoneill/honeill-qr-codes',
     'pretty_version' => 'dev-main',
     'version' => 'dev-main',
-    'reference' => '670b4b47acc4d71fdb193add9dd81daa512fc6e8',
+    'reference' => 'b2f51ec0c1c7d36bcdcdaf97f1371dcef3f88291',
     'type' => 'wordpress-plugin',
     'install_path' => __DIR__ . '/../',
     'aliases' => 
