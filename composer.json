@@ -8,7 +8,7 @@
         "chillerlan/php-qrcode": "^6.0"
     },
     "require-dev": {
-        "brianhenryie/strauss": "^0.26"
+        "brianhenryie/strauss": "^0.32"
     },
     "config": {
         "platform": {
