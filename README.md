@@ -2,11 +2,12 @@
 
 QR codes made on the site's own server: a block and shortcode for links, text, Wi-Fi, contacts, events and more, styled to match the brand, checked so they scan, with optional scan counts on the site's own `/qr/<slug>` short links.
 
+[![WordPress.org](https://img.shields.io/wordpress/plugin/v/honeill-qr-codes?label=WordPress.org)](https://wordpress.org/plugins/honeill-qr-codes/)
 ![Requires WordPress 6.5+](https://img.shields.io/badge/WordPress-6.5%2B-21759b)
 ![Requires PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777bb4)
 ![License GPLv2+](https://img.shields.io/badge/license-GPLv2%2B-blue)
 
-**Status:** not on WordPress.org yet; it will be submitted once Visitor City Detection is approved. Until then, install it from this repository.
+**Install it from WordPress.org:** <https://wordpress.org/plugins/honeill-qr-codes/>
 
 Requirements, architecture and decisions are in [`docs/`](docs/); the WordPress.org description and FAQs are in [`readme.txt`](readme.txt).
 
