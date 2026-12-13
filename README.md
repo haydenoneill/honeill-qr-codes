@@ -6,7 +6,22 @@ QR codes made on the site's own server: a block and shortcode for links, text, W
 ![Requires PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777bb4)
 ![License GPLv2+](https://img.shields.io/badge/license-GPLv2%2B-blue)
 
+**Status:** not on WordPress.org yet; it will be submitted once Visitor City Detection is approved. Until then, install it from this repository.
+
 Requirements, architecture and decisions are in [`docs/`](docs/); the WordPress.org description and FAQs are in [`readme.txt`](readme.txt).
+
+## What it does
+
+- **Codes** for links, pages, text, email, phone, SMS, Wi-Fi, contacts, events and map locations, from a block, a shortcode or **Tools → Honeill QR Codes**, styled with your colours, shape and logo (chosen from the media library).
+- **Test-scanned** while you edit: anything that wouldn't scan, or wouldn't be readable at the chosen size, is flagged before you print.
+- **Scan counts** (optional) through the site's own short links, `/qr/<slug>` (or `?honeill_qr=<slug>` on plain permalinks). Link previewers and crawlers are sent on but not counted, and counts are kept per day with no visitor data.
+- **Printed codes keep working.** A published code is never unpublished by an edit: a change that would break it isn't saved. Once a code has been scanned, its short link and scan counting can't be switched off.
+- **Locked down:** only people who can publish codes can make short links (others' codes wait for review), redirects only go to checked http(s) addresses, a Wi-Fi code only shows in content written by someone who can edit that code, and scan reports only list codes the viewer can edit.
+- Event times use the site's time zone, rendered codes and logos are cached, and short links work on multisite sites that never opened the dashboard.
+
+## Usage statistics (opt-in)
+
+Off by default, and nothing is sent until an administrator says yes. Then, once a week, the plugin sends its author basic site information: the plugin version, a random ID for the site, the site address, WordPress/PHP/database versions, language, whether it's a multisite, user/post/page/media counts, the web server's name (without its version), the theme name and the PHP memory limit. The site address can identify a person or business, so it's treated as personal data. Counts of what the plugin itself has done are a separate question with their own yes, and never include content. Opting out or deleting the plugin asks for the site's data to be erased, retrying for up to a day; anything left is deleted after 12 months without a report. Full details: the External services section of `readme.txt` and <https://plugin-telemetry.haydenoneill.co.uk/privacy>. The code is in `includes/telemetry.php`.
 
 ## Development
 
