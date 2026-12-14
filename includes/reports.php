@@ -7,8 +7,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-add_filter('manage_honeill_qr_posts_columns', 'honeill_qr_codes_columns');
-function honeill_qr_codes_columns($columns) {
+add_filter('manage_honeill_qr_posts_columns', 'honeill_qr_columns');
+function honeill_qr_columns($columns) {
     $date = $columns['date'] ?? null;
     unset($columns['date']);
     $columns['honeill_qr_type'] = __('Opens', 'honeill-qr-codes');
@@ -21,13 +21,13 @@ function honeill_qr_codes_columns($columns) {
     return $columns;
 }
 
-add_action('manage_honeill_qr_posts_custom_column', 'honeill_qr_codes_column', 10, 2);
-function honeill_qr_codes_column($column, $post_id) {
-    $code = honeill_qr_codes_code((int) $post_id);
-    $totals = honeill_qr_codes_scan_totals()[(int) $post_id] ?? array('last_30' => 0, 'total' => 0);
+add_action('manage_honeill_qr_posts_custom_column', 'honeill_qr_column', 10, 2);
+function honeill_qr_column($column, $post_id) {
+    $code = honeill_qr_code((int) $post_id);
+    $totals = honeill_qr_scan_totals()[(int) $post_id] ?? array('last_30' => 0, 'total' => 0);
     switch ($column) {
         case 'honeill_qr_type':
-            echo esc_html(Honeill_Qr_Codes_Payload::types()[$code['type']] ?? $code['type']);
+            echo esc_html(Honeill_QR_Payload::types()[$code['type']] ?? $code['type']);
             break;
         case 'honeill_qr_link':
             echo $code['tracked'] && $code['slug'] !== '' ? '<code>/qr/' . esc_html($code['slug']) . '</code>' : '<span aria-hidden="true">—</span><span class="screen-reader-text">' . esc_html__('Not tracked', 'honeill-qr-codes') . '</span>';
@@ -41,15 +41,15 @@ function honeill_qr_codes_column($column, $post_id) {
     }
 }
 
-add_action('add_meta_boxes_honeill_qr', 'honeill_qr_codes_report_box');
-function honeill_qr_codes_report_box(WP_Post $post) {
-    if (honeill_qr_codes_code($post->ID)['tracked']) {
-        add_meta_box('honeill-qr-report', __('Scans in the last 90 days', 'honeill-qr-codes'), 'honeill_qr_codes_render_report', 'honeill_qr', 'normal', 'low');
+add_action('add_meta_boxes_honeill_qr', 'honeill_qr_report_box');
+function honeill_qr_report_box(WP_Post $post) {
+    if (honeill_qr_code($post->ID)['tracked']) {
+        add_meta_box('honeill-qr-report', __('Scans in the last 90 days', 'honeill-qr-codes'), 'honeill_qr_render_report', 'honeill_qr', 'normal', 'low');
     }
 }
 
-function honeill_qr_codes_render_report(WP_Post $post) {
-    $days = honeill_qr_codes_daily($post->ID, 90);
+function honeill_qr_render_report(WP_Post $post) {
+    $days = honeill_qr_daily_scans($post->ID, 90);
     $max = max(1, max($days));
     $total = array_sum($days);
     $w = 3;
@@ -57,7 +57,7 @@ function honeill_qr_codes_render_report(WP_Post $post) {
     /* translators: %s: number of scans. */
     $summary = sprintf(_n('%s scan in the last 90 days.', '%s scans in the last 90 days.', $total, 'honeill-qr-codes'), number_format_i18n($total));
     echo '<p>' . esc_html($summary) . '</p>';
-    echo '<svg viewBox="0 0 ' . (count($days) * $w) . ' ' . (int) $h . '" preserveAspectRatio="none" style="width:100%;height:120px;display:block;background:#f6f7f7" role="img" aria-label="' . esc_attr($summary) . '">';
+    echo '<svg viewBox="0 0 ' . (count($days) * $w) . ' ' . (int) $h . '" preserveAspectRatio="none" class="honeill-qr-chart" role="img" aria-label="' . esc_attr($summary) . '">';
     $x = 0;
     foreach ($days as $day => $scans) {
         $bh = $scans ? max(1, round($scans / $max * ($h - 2))) : 0;
@@ -72,23 +72,23 @@ function honeill_qr_codes_render_report(WP_Post $post) {
         }
     }
     echo '</tbody></table></details>';
-    $url = wp_nonce_url(admin_url('admin-post.php?action=honeill_qr_codes_csv&code=' . $post->ID), 'honeill_qr_codes_csv');
+    $url = wp_nonce_url(admin_url('admin-post.php?action=honeill_qr_csv&code=' . $post->ID), 'honeill_qr_csv');
     echo '<p><a class="button" href="' . esc_url($url) . '">' . esc_html__('Export this code\'s scans (CSV)', 'honeill-qr-codes') . '</a></p>';
 }
 
-add_action('wp_dashboard_setup', 'honeill_qr_codes_dashboard_widget');
-function honeill_qr_codes_dashboard_widget() {
-    if (current_user_can('edit_posts') && honeill_qr_codes_visible_totals()) {
-        wp_add_dashboard_widget('honeill_qr_codes', __('QR code scans', 'honeill-qr-codes'), 'honeill_qr_codes_render_widget');
+add_action('wp_dashboard_setup', 'honeill_qr_dashboard_widget');
+function honeill_qr_dashboard_widget() {
+    if (current_user_can('edit_posts') && honeill_qr_visible_totals()) {
+        wp_add_dashboard_widget('honeill_qr_scans', __('QR code scans', 'honeill-qr-codes'), 'honeill_qr_render_widget');
     }
 }
 
-function honeill_qr_codes_render_widget() {
+function honeill_qr_render_widget() {
     global $wpdb;
     $since7 = wp_date('Y-m-d', time() - 6 * DAY_IN_SECONDS);
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one small aggregate for the dashboard
-    $by_code = $wpdb->get_results($wpdb->prepare('SELECT code_id, SUM(scans) AS scans FROM %i WHERE day >= %s GROUP BY code_id', honeill_qr_codes_scans_table(), $since7), OBJECT_K);
-    $totals = honeill_qr_codes_visible_totals();
+    $by_code = $wpdb->get_results($wpdb->prepare('SELECT code_id, SUM(scans) AS scans FROM %i WHERE day >= %s GROUP BY code_id', honeill_qr_scans_table(), $since7), OBJECT_K);
+    $totals = honeill_qr_visible_totals();
     $last30 = array_sum(array_column($totals, 'last_30'));
     $last7 = 0;
     foreach (array_keys($totals) as $id) {
@@ -111,27 +111,27 @@ function honeill_qr_codes_render_widget() {
         }
         echo '</tbody></table>';
     }
-    $url = wp_nonce_url(admin_url('admin-post.php?action=honeill_qr_codes_csv'), 'honeill_qr_codes_csv');
+    $url = wp_nonce_url(admin_url('admin-post.php?action=honeill_qr_csv'), 'honeill_qr_csv');
     echo '<p><a href="' . esc_url(admin_url('edit.php?post_type=honeill_qr')) . '">' . esc_html__('All QR codes', 'honeill-qr-codes') . '</a> · <a href="' . esc_url($url) . '">' . esc_html__('Export all scans (CSV)', 'honeill-qr-codes') . '</a></p>';
 }
 
 /** Scan totals for the codes the current user can edit (nobody sees other people's codes), leaving out codes in the bin as the list does. */
-function honeill_qr_codes_visible_totals() {
-    return array_filter(honeill_qr_codes_scan_totals(), static function ($id) {
+function honeill_qr_visible_totals() {
+    return array_filter(honeill_qr_scan_totals(), static function ($id) {
         $status = get_post_status((int) $id);
         return $status && $status !== 'trash' && current_user_can('edit_post', (int) $id);
     }, ARRAY_FILTER_USE_KEY);
 }
 
 /** A CSV cell that spreadsheet apps won't run as a formula. */
-function honeill_qr_codes_csv_cell($value) {
+function honeill_qr_csv_cell($value) {
     $value = (string) $value;
     return preg_match('/^[=+\-@\t\r]/', $value) ? "'" . $value : $value;
 }
 
-add_action('admin_post_honeill_qr_codes_csv', 'honeill_qr_codes_csv');
-function honeill_qr_codes_csv() {
-    check_admin_referer('honeill_qr_codes_csv');
+add_action('admin_post_honeill_qr_csv', 'honeill_qr_csv');
+function honeill_qr_csv() {
+    check_admin_referer('honeill_qr_csv');
     if (!current_user_can('edit_posts')) {
         wp_die(esc_html__('You do not have permission to do this.', 'honeill-qr-codes'), '', array('response' => 403));
     }
@@ -140,7 +140,7 @@ function honeill_qr_codes_csv() {
     if ($code_id && !current_user_can('edit_post', $code_id)) {
         wp_die(esc_html__('You do not have permission to do this.', 'honeill-qr-codes'), '', array('response' => 403));
     }
-    $table = honeill_qr_codes_scans_table();
+    $table = honeill_qr_scans_table();
     // phpcs:disable WordPress.DB.DirectDatabaseQuery -- an export of the plugin's own table
     $rows = $code_id
         ? $wpdb->get_results($wpdb->prepare('SELECT code_id, day, scans FROM %i WHERE code_id = %d ORDER BY day', $table, $code_id))
@@ -158,7 +158,7 @@ function honeill_qr_codes_csv() {
             $names[$id] = current_user_can('edit_post', $id) ? array((string) get_post_field('post_title', $id), (string) get_post_meta($id, '_honeill_qr_slug', true)) : false;
         }
         if ($names[$id]) {
-            fputcsv($out, array(honeill_qr_codes_csv_cell($names[$id][0]), honeill_qr_codes_csv_cell($names[$id][1]), $row->day, (int) $row->scans), ',', '"', '');
+            fputcsv($out, array(honeill_qr_csv_cell($names[$id][0]), honeill_qr_csv_cell($names[$id][1]), $row->day, (int) $row->scans), ',', '"', '');
         }
     }
     fclose($out); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- php://output

@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- messages are plain text, escaped where they're shown (esc_html, or JSON in REST)
 
-final class Honeill_Qr_Codes_Payload
+final class Honeill_QR_Payload
 {
     /** @return array<string,string> Type => label, in the order the editor shows them. */
     public static function types(): array

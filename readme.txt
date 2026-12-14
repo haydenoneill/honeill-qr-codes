@@ -46,23 +46,36 @@ Save a code under **Tools → Honeill QR Codes** and turn on scan counting. The 
 
 Counting stores one number per code per day: no IP addresses, cookies or anything else about the person scanning.
 
-**Use it anywhere**
-
-* The **QR Code** block in the editor, with a live preview
-* The `[honeill_qr]` shortcode
-* `honeill_qr_codes_svg()` in your theme
-* `wp honeill-qr` commands for WP-CLI
-
 **Accessible**
 
 Every code has a text description for screen readers, and can show what it contains underneath (a link people can click, for example), so the code is never the only way to reach the content. A Wi-Fi password is only shown if you choose to.
 
-**For developers**
+**An example**
 
-* `honeill_qr_codes_svg( $data, $args )`: a string is treated as text; an array is `array( 'type' => 'url', 'url' => 'https://…' )`. Style arguments: `fg`, `bg`, `gradient`, `shape` (square, rounded, dots), `eye` (square, rounded), `quiet`, `logo` (attachment ID), `logo_size`, and `label` for the accessible name. Returns an empty string, and logs the reason, if the code can't be made.
-* Shortcode: `[honeill_qr type="url" url="https://example.com" caption="1" size="200"]`, any content field as an attribute (for example `ssid` and `password` for Wi-Fi, or `lat`, `lng`, `label` and `app="google|apple|geo"` for a map), or `[honeill_qr id="123"]` for a saved code.
-* Filters: `honeill_qr_codes_payload`, `honeill_qr_codes_destination`, and `honeill_qr_codes_count_scan` (return false to skip counting). Action: `honeill_qr_codes_scanned` (code ID, short link name).
-* WP-CLI: `wp honeill-qr generate <data> [--format=svg|png] [--size=<cm>] [--output=<file>]`, `wp honeill-qr stats [<id|name>]`, `wp honeill-qr diagnostics [clear]`.
+A café prints a "Scan for our menu" poster. The code is saved under Tools → Honeill QR Codes with scan counting on, so it opens `yourcafe.com/qr/menu`. In the summer the owner points the same code at the new menu without reprinting anything, and the dashboard shows how many people scanned it each day.
+
+== How to use it ==
+
+**A code on a page**
+
+1. Edit the page and add the **QR Code** block.
+2. Choose what the code opens (a link, this page, Wi-Fi, a contact, an event and so on) and fill in the details.
+3. Pick your colours and shape if you want them. The preview is test-scanned as you go.
+4. Update the page and check the code with your phone's camera.
+
+**A code to print, reuse or count**
+
+1. Go to **Tools → Honeill QR Codes** and click **Add QR Code**.
+2. Choose what it opens and how it looks.
+3. To count scans, tick **Count scans with a short link** before you print.
+4. Publish, then download the code as SVG or as a PNG at the size you'll print it.
+5. Print one copy and scan it before you print the rest.
+
+Every setting is explained on the plugin's **Help** tab, along with fixes for the common problems.
+
+== For developers ==
+
+There's a `[honeill_qr]` shortcode, a `honeill_qr_svg()` function for themes, filters and an action around scan counting, and `wp honeill-qr` commands for WP-CLI. Examples are on the plugin's Help tab, and the full reference is in the [developer documentation on GitHub](https://github.com/haydenoneill/honeill-qr-codes#readme).
 
 == External services ==
 
@@ -80,9 +93,9 @@ Optional usage statistics:
 
 == Installation ==
 
-1. Install and activate the plugin.
-2. Add the **QR Code** block to a page and choose what it opens, or go to **Tools → Honeill QR Codes** to save a code you'll reuse or want to count scans for.
-3. Optional: set your campaign (UTM) defaults and the Google Analytics event on the **Settings** tab of **Tools → Honeill QR Codes**.
+1. In your WordPress dashboard, go to **Plugins → Add New**, search for "Honeill QR Codes", then click **Install Now** and **Activate**.
+2. Add the **QR Code** block to a page, or go to **Tools → Honeill QR Codes** to save a code you'll reuse or want to count scans for.
+3. Optional: set your campaign (UTM) labels and the Google Analytics event on the **Settings** tab.
 
 The plugin needs PHP 8.2 or later with the mbstring extension. PNG downloads and the test scan also need the GD extension, which almost every host has.
 
@@ -124,6 +137,10 @@ Go to Tools → Honeill QR Codes → Diagnostics and click "Repair short links".
 
 Tools → Honeill QR Codes → Diagnostics. It records problems by default, and you can record more detail for 24 hours while looking into one. "Copy for support" gives you a plain-text version with secrets removed. Wi-Fi passwords, IP addresses and browser details are never recorded.
 
+= Where do I find help? =
+
+On the Help tab under Tools → Honeill QR Codes: getting started, every setting explained, and fixes for common problems. If you're still stuck, ask on the plugin's support forum on WordPress.org.
+
 == Bundled libraries ==
 
 * chillerlan/php-qrcode 6 (MIT / Apache-2.0), with its dependency chillerlan/php-settings-container, prefixed under `Honeill\QrCodes\Vendor` so it can't clash with other plugins. Licences are kept in `vendor-prefixed/`.
@@ -131,4 +148,9 @@ Tools → Honeill QR Codes → Diagnostics. It records problems by default, and 
 == Changelog ==
 
 = 0.1.0 =
-* First release: the QR Code block, shortcode and PHP function; ten content types; colours, shapes and logos; SVG and print-quality PNG downloads; a test scan before you print; saved codes with optional scan counting through short links, UTM tags, a Google Analytics event, reports and CSV export; WP-CLI commands; Site Health checks.
+* First release: the QR Code block, shortcode and PHP function; ten content types; colours, shapes and logos; SVG and print-quality PNG downloads; a test scan before you print; saved codes with optional scan counting through short links, UTM tags, a Google Analytics event, reports and CSV export; WP-CLI commands; Site Health checks; a Help tab with getting started, every setting explained and troubleshooting.
+
+== Upgrade Notice ==
+
+= 0.1.0 =
+First release.

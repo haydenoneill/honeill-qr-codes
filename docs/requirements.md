@@ -44,7 +44,7 @@ Sites need QR codes for posters, menus, business cards, events and packaging. Mo
 | F11 | Reporting | Scans per code per day on the admin screen, totals in a dashboard widget, CSV export | Must |
 | F12 | GA4 | Optional consent-aware `qr_scan` dataLayer event on the landing page after a tracked redirect | Should |
 | F13 | Accessibility | Every code has alt text and, optionally, the destination shown as a visible link or text beside it | Must |
-| F14 | PHP and REST | `honeill_qr_codes_svg($data, $args)` and an authenticated REST endpoint for previews | Should |
+| F14 | PHP and REST | `honeill_qr_svg($data, $args)` and an authenticated REST endpoint for previews | Should |
 | F15 | WP-CLI | `wp honeill-qr generate` and `wp honeill-qr stats` | Could |
 | F16 | Automatic page code | Optional "QR for this page" panel in the post sidebar with a download button | Could |
 

@@ -1,10 +1,10 @@
 # Honeill QR Codes: architecture
 
-- **Stage:** Architecture (approved 2026-12-11) · **Last updated:** 2026-12-11
+- **Stage:** Released (0.1.0) · **Last updated:** 2026-12-14
 - **Requirements:** [requirements.md](requirements.md) · **Decisions:** [0001 library and bundling](decisions/0001-qr-library-and-bundling.md), [0002 scan redirect and tracking](decisions/0002-scan-redirect-and-tracking.md)
-- **Standard:** workspace `docs/wordpress-plugin-standard.md`
+- **Standard:** workspace `docs/wordpress-plugin-standard.md` (naming, layout and help: §8 and workspace ADR 0013)
 
-Approved 2026-12-11, together with both ADRs. Scaffolding is next.
+Approved 2026-12-11, together with both ADRs. Built to it since; this file describes the plugin as it is.
 
 ## Overview
 
@@ -29,24 +29,46 @@ Approved 2026-12-11, together with both ADRs. Scaffolding is next.
 ## Files
 
 ```
-honeill-qr-codes.php            bootstrap, header, hooks, requirements check
+honeill-qr-codes.php            header, version constant, requires, boot, activation, requirements check
+includes/upgrade.php            one-time moves of names saved by earlier versions (shared file)
 includes/payload.php            content types → QR payload strings (pure functions)
 includes/renderer.php           SVG, PNG, logo, scannability check, cache
-includes/codes.php              CPT honeill_qr, meta, slug rules
-includes/redirect.php           /qr/<slug> rewrite, counting, Site Health clash check
+includes/codes.php              CPT honeill_qr, its edit screen, meta, slug rules, downloads, privacy text
+includes/redirect.php           /qr/<slug> rewrite, counting, the scans table, GA4 script
 includes/reports.php            admin list columns, per-code chart, dashboard widget, CSV
-includes/rest.php               preview and download routes
-includes/block.php              block registration, render callback, shortcode
-includes/admin.php              settings (UTM defaults, GA4 event), downloads, Diagnostics tab, Plugins-screen Settings link
+includes/rest.php               preview, download and saved-code routes for the block
+includes/block.php              block registration, render callback, shortcode, honeill_qr_svg()
+includes/health.php             Site Health test and its self-check route
+includes/admin.php              Tools → Honeill QR Codes: tabs, Settings (UTM defaults, GA4 event), Diagnostics
+includes/help.php               the Help tab (shared renderer, this plugin's sections)
 includes/cli.php                wp honeill-qr generate | stats | diagnostics
 includes/logger.php, telemetry.php   shared files (prefixed)
-blocks/qr-code/                 block.json, index.js, index.asset.php, view.js (GA4 only)
+assets/admin.css, admin.js      the plugin's own admin screens; nothing inline beyond small data
+blocks/qr-code/                 block.json, index.js, index.asset.php, style.css, view.js (GA4 only)
 vendor-prefixed/                Strauss output, committed (see ADR 0001)
 composer.json, composer.lock    dev-time only; not shipped
-tests/run.php
+uninstall.php                   removes everything, under current and earlier names
+tests/run.php                   logic, upgrade and Public API checks
 ```
 
 The JavaScript is plain, hand-written ES5 using `wp.element.createElement`, the same as the City add-on, so there's no JS build step.
+
+## What is stored
+
+| Where | Name | Notes |
+|---|---|---|
+| Post type | `honeill_qr`, meta `_honeill_qr_type`, `_fields`, `_style`, `_utm`, `_slug`, `_tracked`, `_logo` | A saved code: what it opens, how it looks, its short link name and whether scans are counted |
+| Post meta | `_honeill_qr_svg`, `_svg_hash` | The rendered code, cached until what it holds or how it looks changes |
+| Table | `{prefix}honeill_qr_scans` | Scan counts: one row per code per day. No IP address, user agent or identifier |
+| Table | `{prefix}honeill_qr_log` | Diagnostics (the shared logger), 30 days and 1,000 rows |
+| Option | `honeill_qr_settings` | The UTM defaults and the Google Analytics switch |
+| Option | `honeill_qr_rules`, `_scans_db`, `_version` | The version the rewrite rules and the scans table were last set up for; the version the one-time upgrade last ran for |
+| Option | `honeill_qr_log_level`, `_log_db`, `_telemetry`, `_telemetry_counts`, `_telemetry_forget`, `_install_id` | The shared logger and telemetry |
+| Object cache | group `honeill_qr` | Short link lookups and scan totals |
+| Transients | `honeill_qr_notice_{user}`, `honeill_qr_save_{user}`, `honeill_qr_unknown_logged` | One-shot notices, and a limit on how often an unknown short link is logged |
+| Cron | `honeill_qr_daily`, `_telemetry_send`, `_telemetry_forget` | Prunes the diagnostics log each day; the others only when usage statistics are on |
+
+Nothing about the person scanning is stored.
 
 ## Requirements check
 
@@ -122,7 +144,7 @@ A block or shortcode can reference a managed code by ID (`codeId`), in which cas
 - **Rewrite rule:** `^qr/([a-z0-9-]{3,64})/?$` → `index.php?honeill_qr=$1`, registered on `init` and flushed on activation, deactivation and on demand from Diagnostics.
 - **Handling:** on `parse_request` (before the main query), the code is looked up by slug through an indexed meta query, cached in the object cache.
 - **If it can't redirect:** an unknown, trashed or untracked slug gets a 404 with the theme's template.
-- **Counting:** `INSERT … ON DUPLICATE KEY UPDATE scans = scans + 1` into `{prefix}honeill_qr_codes_scans (code_id, day, scans)` with primary key `(code_id, day)`. The day is the site's local date, so the reports match the site's clock.
+- **Counting:** `INSERT … ON DUPLICATE KEY UPDATE scans = scans + 1` into `{prefix}honeill_qr_scans (code_id, day, scans)` with primary key `(code_id, day)`. The day is the site's local date, so the reports match the site's clock.
 - **What isn't counted:** `HEAD` requests and well-known link-preview and crawler user agents (Slackbot, facebookexternalhit, WhatsApp, Twitterbot, LinkedInBot, Googlebot, bingbot, Applebot). They get the redirect but no count. The user agent is checked in memory and never stored.
 - **Response:** `302` to the destination with UTM applied, `Cache-Control: no-store, max-age=0`, `X-Robots-Tag: noindex`, and `DONOTCACHEPAGE` defined for caching plugins that honour it.
 - **Destinations:** only ever read from the code's saved meta, never from the request. Allowed schemes are `http`, `https`, `mailto`, `tel`, `sms` and `geo`. Destinations are validated on save (web addresses must be http or https with a host). Redirects use `wp_redirect` (not `wp_safe_redirect`), because a saved off-site destination is deliberate; the protection is that only editors set it.
@@ -140,21 +162,40 @@ A block or shortcode can reference a managed code by ID (`codeId`), in which cas
 
 ## PHP, REST and CLI (F14, F15)
 
-- **PHP:** `honeill_qr_codes_svg( string|array $data, array $args = array() ): string`. A string is treated as raw text, an array as `['type' => …, …fields]`. It returns an empty string, and logs, on failure.
-- **REST:** `POST honeill-qr-codes/v1/preview` (`edit_posts`) returns `{svg, warnings[], errors[]}` for the block. `GET honeill-qr-codes/v1/codes/<id>/download?format=png&size=591` (`edit_posts`) streams the file.
+- **PHP:** `honeill_qr_svg( string|array $data, array $args = array() ): string`. A string is treated as raw text, an array as `['type' => …, …fields]`. It returns an empty string, and logs, on failure.
+- **REST** (`honeill-qr-codes/v1`, for the block editor): `POST /preview` (`edit_posts`) returns `{svg, warnings[], errors[]}`; `POST /download` (`edit_posts`) returns the SVG or PNG; `POST /codes` (permission to create codes) saves the block's code; `GET /codes/<id>` (permission to edit that code) reads one. `GET /health` answers the Site Health self-check.
 - **WP-CLI:**
   - `wp honeill-qr generate <data> [--type] [--format=svg|png] [--size] [--output]`
   - `wp honeill-qr stats [<id|slug>] [--days=30] [--format]`
   - `wp honeill-qr diagnostics [clear]`
 - **Hooks:**
-  - filters `honeill_qr_codes_payload`, `honeill_qr_codes_destination` and `honeill_qr_codes_count_scan` (return false to skip counting);
-  - action `honeill_qr_codes_scanned` (code ID, slug), after counting and before the redirect.
+  - filters `honeill_qr_payload`, `honeill_qr_destination` and `honeill_qr_count_scan` (return false to skip counting);
+  - action `honeill_qr_scanned` (code ID, slug), after counting and before the redirect.
 
 ## Logging, privacy, uninstall
 
-- **Logging:** the shared logger, with table `{prefix}honeill_qr_codes_log`. It records decode-check failures, renderer exceptions, logo problems, unknown slugs (at Info, slug only), redirect clashes and download errors. It never logs payloads for Wi-Fi codes, IPs or user agents.
+- **Logging:** the shared logger, with table `{prefix}honeill_qr_log`. It records decode-check failures, renderer exceptions, logo problems, unknown slugs (at Info, slug only), redirect clashes and download errors. It never logs payloads for Wi-Fi codes, IPs or user agents.
 - **Privacy policy text:** explains that scan counts are per code per day, with no IP address, user agent, cookie or identifier stored. If the GA4 event is on, it says the landing page sends a `qr_scan` event to the site's own analytics when consent allows. No third-party QR service is involved.
 - **Uninstall** removes everything, as the standard requires: codes, meta, the scans and log tables, options and the rewrite rules. That means printed tracked codes stop redirecting. The readme and the delete confirmation say so, and recommend exporting the CSV and re-pointing important codes first. Uninstall works per site and network-wide.
+
+## Names and upgrades
+
+Every code name uses the `honeill_qr_` prefix (`Honeill_QR_` / `HONEILL_QR_` for classes and constants, `honeill-qr-` for CSS, HTML ids and handles), as workspace ADR 0013 and standard §8.1 set out. The slug `honeill-qr-codes` remains only where it is a URL or stored content: the folder, text domain, admin page, REST namespace and block name.
+
+Development builds before the first release stored their options, tables and cron events as `honeill_qr_codes_…`. `honeill_qr_upgrade()` runs at the top of the main file on every request, costs one autoloaded option read once it has run, and on the first request after the files change:
+
+1. moves each old option to its new name (keeping its autoload setting, and never over a value already saved under the new name), user meta, and scheduled events with their time, schedule and arguments;
+2. renames the scans and log tables, or, if the database refuses, clears their "installed" flags so the installers create them;
+3. makes sure the log level option exists and is autoloaded, so a log call below the current level never costs a query;
+4. records the running version in `honeill_qr_version`.
+
+Every step checks before it acts, so two requests arriving together, or a second run, change nothing. The routine and its tests are shared by all five plugins; only `honeill_qr_renamed()` differs.
+
+## Help
+
+**Tools → Honeill QR Codes → Help** is open to anyone who can make codes (the Settings and Diagnostics tabs stay administrator-only). It has six sections: Getting started, Settings explained, Troubleshooting, Privacy and your data, For developers and Get help. Error messages link to the matching section with `honeill_qr_help_url()`. Code samples, hooks and WP-CLI are shown there and in `README.md`, not on the site-owner screens.
+
+The shared telemetry file keeps its few layout styles and its one-line dismiss script inline, so it stays self-contained and identical across plugins. Everything else is in `assets/`.
 
 ## Testing
 
