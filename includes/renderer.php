@@ -15,7 +15,7 @@ use Honeill\QrCodes\Vendor\chillerlan\QRCode\QROptions;
 use Honeill\QrCodes\Vendor\chillerlan\QRCode\Common\EccLevel;
 use Honeill\QrCodes\Vendor\chillerlan\QRCode\Data\QRMatrix;
 
-final class Honeill_Qr_Codes_Renderer
+final class Honeill_QR_Renderer
 {
     public const DEFAULTS = array(
         'fg' => '#000000',

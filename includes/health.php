@@ -7,37 +7,37 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-add_filter('site_status_tests', 'honeill_qr_codes_health_tests');
-function honeill_qr_codes_health_tests($tests) {
+add_filter('site_status_tests', 'honeill_qr_health_tests');
+function honeill_qr_health_tests($tests) {
     // Async, because it makes a request to the site itself: the Site Health page doesn't wait for it.
-    $tests['async']['honeill_qr_codes_links'] = array(
+    $tests['async']['honeill_qr_links'] = array(
         'label' => __('QR code short links', 'honeill-qr-codes'),
         'test' => rest_url('honeill-qr-codes/v1/health'),
         'has_rest' => true,
-        'async_direct_test' => 'honeill_qr_codes_health_links',
+        'async_direct_test' => 'honeill_qr_health_links',
     );
     return $tests;
 }
 
-add_action('rest_api_init', 'honeill_qr_codes_health_route');
-function honeill_qr_codes_health_route() {
+add_action('rest_api_init', 'honeill_qr_health_route');
+function honeill_qr_health_route() {
     register_rest_route('honeill-qr-codes/v1', '/health', array(
         'methods' => 'GET',
-        'callback' => 'honeill_qr_codes_health_links',
+        'callback' => 'honeill_qr_health_links',
         'permission_callback' => static function () {
             return current_user_can('view_site_health_checks');
         },
     ));
 }
 
-function honeill_qr_codes_health_links() {
+function honeill_qr_health_links() {
     $result = array(
         'label' => __('QR code short links work', 'honeill-qr-codes'),
         'status' => 'good',
         'badge' => array('label' => __('Honeill QR Codes', 'honeill-qr-codes'), 'color' => 'blue'),
         'description' => '<p>' . esc_html__('Nothing else on the site uses /qr/, so tracked QR codes can count scans and redirect.', 'honeill-qr-codes') . '</p>',
         'actions' => '',
-        'test' => 'honeill_qr_codes_links',
+        'test' => 'honeill_qr_links',
     );
     $problems = array();
 
@@ -67,8 +67,8 @@ function honeill_qr_codes_health_links() {
     if ($problems) {
         $result['status'] = 'recommended';
         $result['label'] = __('QR code short links may not work properly', 'honeill-qr-codes');
-        $result['description'] = '<ul style="list-style:disc;margin-left:2em"><li>' . implode('</li><li>', array_map('esc_html', $problems)) . '</li></ul>';
-        $result['actions'] = '<a href="' . esc_url(add_query_arg('tab', 'diagnostics', honeill_qr_codes_settings_url())) . '">' . esc_html__('Open Diagnostics', 'honeill-qr-codes') . '</a>';
+        $result['description'] = '<ul class="ul-disc"><li>' . implode('</li><li>', array_map('esc_html', $problems)) . '</li></ul>';
+        $result['actions'] = '<a href="' . esc_url(add_query_arg('tab', 'diagnostics', honeill_qr_settings_url())) . '">' . esc_html__('Open Diagnostics', 'honeill-qr-codes') . '</a>';
     }
     return $result;
 }

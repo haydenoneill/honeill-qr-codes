@@ -17,7 +17,7 @@
 		{ value: 'event', label: __( 'Calendar event', 'honeill-qr-codes' ) },
 	];
 
-	// [key, label, kind] per content type. Kinds: text, url, email, tel, textarea, datetime, number, password, security, toggle.
+	// [key, label, kind] per content type. Kinds: text, url, email, tel, textarea, datetime, number, password, security, mapapp, toggle.
 	var FIELDS = {
 		url: [ [ 'url', __( 'Web address', 'honeill-qr-codes' ), 'url' ] ],
 		page: [],
@@ -52,6 +52,7 @@
 			[ 'lat', __( 'Latitude', 'honeill-qr-codes' ), 'number' ],
 			[ 'lng', __( 'Longitude', 'honeill-qr-codes' ), 'number' ],
 			[ 'label', __( 'Place name (for the caption)', 'honeill-qr-codes' ), 'text' ],
+			[ 'app', __( 'Opens in', 'honeill-qr-codes' ), 'mapapp' ],
 		],
 		event: [
 			[ 'title', __( 'Event name', 'honeill-qr-codes' ), 'text' ],
@@ -90,6 +91,19 @@
 					{ value: 'nopass', label: __( 'No password', 'honeill-qr-codes' ) },
 				],
 			} ) );
+		}
+		if ( kind === 'mapapp' ) {
+			return el( components.SelectControl, merge( common, {
+				value: value || 'google',
+				options: [
+					{ value: 'google', label: __( 'Google Maps (works on any phone)', 'honeill-qr-codes' ) },
+					{ value: 'apple', label: __( 'Apple Maps', 'honeill-qr-codes' ) },
+					{ value: 'geo', label: __( 'The phone\'s own map app (Android only)', 'honeill-qr-codes' ) },
+				],
+			} ) );
+		}
+		if ( kind === 'number' ) {
+			common.step = 'any';
 		}
 		var types = { url: 'url', email: 'email', tel: 'tel', number: 'number', datetime: 'datetime-local', password: 'password', text: 'text' };
 		return el( components.TextControl, merge( common, { type: types[ kind ] || 'text', autoComplete: 'off' } ) );

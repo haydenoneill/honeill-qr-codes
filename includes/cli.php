@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) {
 /**
  * Make QR codes, see scan counts and read the plugin's log.
  */
-class Honeill_Qr_Codes_CLI
+class Honeill_QR_CLI
 {
     /**
      * Makes a QR code.
@@ -56,8 +56,8 @@ class Honeill_Qr_Codes_CLI
         }
         $fields = $type === 'url' ? array('url' => $args[0]) : array('text' => $args[0]);
         try {
-            $payload = honeill_qr_codes_payload($type === 'url' ? 'url' : 'text', $fields);
-            $check = Honeill_Qr_Codes_Renderer::check($payload, array());
+            $payload = honeill_qr_payload($type === 'url' ? 'url' : 'text', $fields);
+            $check = Honeill_QR_Renderer::check($payload, array());
             foreach ($check['warnings'] as $w) {
                 WP_CLI::warning($w);
             }
@@ -65,8 +65,8 @@ class Honeill_Qr_Codes_CLI
                 WP_CLI::error(implode(' ', $check['errors']));
             }
             $out = ($assoc['format'] ?? 'svg') === 'png'
-                ? Honeill_Qr_Codes_Renderer::png($payload, array(), Honeill_Qr_Codes_Renderer::print_px((float) ($assoc['size'] ?? 5)))
-                : Honeill_Qr_Codes_Renderer::svg($payload, array(), honeill_qr_codes_default_label($type, $fields));
+                ? Honeill_QR_Renderer::png($payload, array(), Honeill_QR_Renderer::print_px((float) ($assoc['size'] ?? 5)))
+                : Honeill_QR_Renderer::svg($payload, array(), honeill_qr_default_label($type, $fields));
         } catch (Throwable $e) {
             WP_CLI::error($e->getMessage());
         }
@@ -107,20 +107,20 @@ class Honeill_Qr_Codes_CLI
     {
         $format = $assoc['format'] ?? 'table';
         if (!empty($args[0])) {
-            $id = ctype_digit($args[0]) ? (int) $args[0] : honeill_qr_codes_find_slug($args[0]);
-            if (!$id || !honeill_qr_codes_code($id)) {
+            $id = ctype_digit($args[0]) ? (int) $args[0] : honeill_qr_find_slug($args[0]);
+            if (!$id || !honeill_qr_code($id)) {
                 WP_CLI::error('No QR code with that ID or short link name.');
             }
             $rows = array();
-            foreach (honeill_qr_codes_daily($id, max(1, (int) ($assoc['days'] ?? 30))) as $day => $scans) {
+            foreach (honeill_qr_daily_scans($id, max(1, (int) ($assoc['days'] ?? 30))) as $day => $scans) {
                 $rows[] = array('day' => $day, 'scans' => $scans);
             }
             WP_CLI\Utils\format_items($format, $rows, array('day', 'scans'));
             return;
         }
         $rows = array();
-        foreach (honeill_qr_codes_scan_totals() as $id => $t) {
-            $code = honeill_qr_codes_code($id);
+        foreach (honeill_qr_scan_totals() as $id => $t) {
+            $code = honeill_qr_code($id);
             $rows[] = array('id' => $id, 'name' => $code ? $code['title'] : '', 'short_link' => $code ? $code['slug'] : '', 'last_30_days' => $t['last_30'], 'total' => $t['total']);
         }
         WP_CLI\Utils\format_items($format, $rows, array('id', 'name', 'short_link', 'last_30_days', 'total'));
@@ -139,12 +139,12 @@ class Honeill_Qr_Codes_CLI
     public function diagnostics($args)
     {
         if (($args[0] ?? '') === 'clear') {
-            Honeill_Qr_Codes_Logger::clear();
+            Honeill_QR_Logger::clear();
             WP_CLI::success('Log cleared.');
             return;
         }
-        WP_CLI::line(Honeill_Qr_Codes_Logger::export());
+        WP_CLI::line(Honeill_QR_Logger::export());
     }
 }
 
-WP_CLI::add_command('honeill-qr', 'Honeill_Qr_Codes_CLI');
+WP_CLI::add_command('honeill-qr', 'Honeill_QR_CLI');

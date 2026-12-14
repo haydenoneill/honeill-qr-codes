@@ -61,5 +61,5 @@
     ]
   },
   "editorScript": "file:./index.js",
-  "style": "honeill-qr-codes"
+  "style": "honeill-qr-block"
 }
