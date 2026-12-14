@@ -115,10 +115,11 @@ function honeill_qr_codes_render_widget() {
     echo '<p><a href="' . esc_url(admin_url('edit.php?post_type=honeill_qr')) . '">' . esc_html__('All QR codes', 'honeill-qr-codes') . '</a> · <a href="' . esc_url($url) . '">' . esc_html__('Export all scans (CSV)', 'honeill-qr-codes') . '</a></p>';
 }
 
-/** Scan totals for the codes the current user can edit: nobody sees other people's codes. */
+/** Scan totals for the codes the current user can edit (nobody sees other people's codes), leaving out codes in the bin as the list does. */
 function honeill_qr_codes_visible_totals() {
     return array_filter(honeill_qr_codes_scan_totals(), static function ($id) {
-        return current_user_can('edit_post', (int) $id);
+        $status = get_post_status((int) $id);
+        return $status && $status !== 'trash' && current_user_can('edit_post', (int) $id);
     }, ARRAY_FILTER_USE_KEY);
 }
 

@@ -459,6 +459,10 @@ function honeill_qr_codes_save(int $post_id, WP_Post $post) {
     if ($problems || $notes) {
         set_transient('honeill_qr_codes_save_' . get_current_user_id(), array('kept' => $keep_live, 'problems' => $problems, 'notes' => $notes), MINUTE_IN_SECONDS);
     }
+    if ($problems) {
+        // Core would also say "updated" or "published"; the plugin's own notice says what really happened.
+        add_filter('redirect_post_location', 'honeill_qr_codes_drop_core_message');
+    }
     // Only a code being published for the first time is held back as a draft: one that's already live
     // is never unpublished by a save, because its printed copies would stop working.
     if ($problems) {
@@ -468,6 +472,42 @@ function honeill_qr_codes_save(int $post_id, WP_Post $post) {
             add_action('save_post_honeill_qr', 'honeill_qr_codes_save', 10, 2);
         }
     }
+}
+
+function honeill_qr_codes_drop_core_message($location) {
+    return remove_query_arg('message', $location);
+}
+
+add_filter('post_updated_messages', 'honeill_qr_codes_updated_messages');
+function honeill_qr_codes_updated_messages($messages) {
+    $messages['honeill_qr'] = array(
+        0 => '',
+        1 => __('QR code updated.', 'honeill-qr-codes'),
+        4 => __('QR code updated.', 'honeill-qr-codes'),
+        6 => __('QR code published.', 'honeill-qr-codes'),
+        7 => __('QR code saved.', 'honeill-qr-codes'),
+        8 => __('QR code submitted for review.', 'honeill-qr-codes'),
+        9 => __('QR code scheduled.', 'honeill-qr-codes'),
+        10 => __('QR code draft updated.', 'honeill-qr-codes'),
+    );
+    return $messages;
+}
+
+add_filter('bulk_post_updated_messages', 'honeill_qr_codes_bulk_messages', 10, 2);
+function honeill_qr_codes_bulk_messages($messages, $counts) {
+    $messages['honeill_qr'] = array(
+        /* translators: %s: number of QR codes. */
+        'updated' => _n('%s QR code updated.', '%s QR codes updated.', $counts['updated'], 'honeill-qr-codes'),
+        /* translators: %s: number of QR codes. */
+        'locked' => _n('%s QR code not updated, somebody is editing it.', '%s QR codes not updated, somebody is editing them.', $counts['locked'], 'honeill-qr-codes'),
+        /* translators: %s: number of QR codes. */
+        'deleted' => _n('%s QR code permanently deleted.', '%s QR codes permanently deleted.', $counts['deleted'], 'honeill-qr-codes'),
+        /* translators: %s: number of QR codes. */
+        'trashed' => _n('%s QR code moved to the bin.', '%s QR codes moved to the bin.', $counts['trashed'], 'honeill-qr-codes'),
+        /* translators: %s: number of QR codes. */
+        'untrashed' => _n('%s QR code restored from the bin.', '%s QR codes restored from the bin.', $counts['untrashed'], 'honeill-qr-codes'),
+    );
+    return $messages;
 }
 
 /**
