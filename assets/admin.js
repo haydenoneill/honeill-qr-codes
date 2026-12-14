@@ -6,9 +6,14 @@
             document.querySelectorAll( '.honeill-qr-fields' ).forEach( function ( fieldset ) {
                 fieldset.hidden = fieldset.getAttribute( 'data-type' ) !== type.value;
             } );
+            var trackable = ( settings.trackable || [] ).indexOf( type.value ) >= 0;
             var tracking = document.getElementById( 'honeill-qr-tracking-fields' );
+            var none = document.getElementById( 'honeill-qr-tracking-none' );
             if ( tracking ) {
-                tracking.hidden = ( settings.trackable || [] ).indexOf( type.value ) < 0;
+                tracking.hidden = ! trackable;
+            }
+            if ( none ) {
+                none.hidden = trackable;
             }
         };
         type.addEventListener( 'change', show );
@@ -59,8 +64,7 @@
     } );
     if ( site ) {
         site.addEventListener( 'click', function () {
-            set( site.getAttribute( 'data-id' ) );
-            preview.textContent = '';
+            set( site.getAttribute( 'data-id' ), site.getAttribute( 'data-url' ) );
             choose.focus();
         } );
     }

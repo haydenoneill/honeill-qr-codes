@@ -106,7 +106,15 @@ final class Honeill_Qr_Codes_Payload
                 if (!is_numeric($lat) || !is_numeric($lng) || abs((float) $lat) > 90 || abs((float) $lng) > 180) {
                     throw new InvalidArgumentException(__('Enter a latitude between -90 and 90 and a longitude between -180 and 180.', 'honeill-qr-codes'));
                 }
-                return 'geo:' . self::coord((float) $lat) . ',' . self::coord((float) $lng);
+                $at = self::coord((float) $lat) . ',' . self::coord((float) $lng);
+                // iPhone cameras don't open geo: links, so the default is a web link both phones open in a maps app.
+                if ($s('app') === 'geo') {
+                    return 'geo:' . $at;
+                }
+                if ($s('app') === 'apple') {
+                    return 'https://maps.apple.com/?' . http_build_query(array('ll' => $at, 'q' => $s('label') !== '' ? $s('label') : $at), '', '&', PHP_QUERY_RFC3986);
+                }
+                return 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($at);
 
             case 'event':
                 if ($s('title') === '') {

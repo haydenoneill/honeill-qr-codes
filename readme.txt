@@ -21,7 +21,7 @@ Make QR codes for posters, menus, business cards, table talkers and events witho
 * A Wi-Fi network (people join without typing the password)
 * A contact card
 * An email, a phone call or a text message, ready to send
-* A map location
+* A map location, opening in Google Maps or Apple Maps on iPhone and Android
 * A calendar event
 
 **Make them look like yours**
@@ -60,7 +60,7 @@ Every code has a text description for screen readers, and can show what it conta
 **For developers**
 
 * `honeill_qr_codes_svg( $data, $args )`: a string is treated as text; an array is `array( 'type' => 'url', 'url' => 'https://…' )`. Style arguments: `fg`, `bg`, `gradient`, `shape` (square, rounded, dots), `eye` (square, rounded), `quiet`, `logo` (attachment ID), `logo_size`, and `label` for the accessible name. Returns an empty string, and logs the reason, if the code can't be made.
-* Shortcode: `[honeill_qr type="url" url="https://example.com" caption="1" size="200"]`, any content field as an attribute (for example `ssid` and `password` for Wi-Fi), or `[honeill_qr id="123"]` for a saved code.
+* Shortcode: `[honeill_qr type="url" url="https://example.com" caption="1" size="200"]`, any content field as an attribute (for example `ssid` and `password` for Wi-Fi, or `lat`, `lng`, `label` and `app="google|apple|geo"` for a map), or `[honeill_qr id="123"]` for a saved code.
 * Filters: `honeill_qr_codes_payload`, `honeill_qr_codes_destination`, and `honeill_qr_codes_count_scan` (return false to skip counting). Action: `honeill_qr_codes_scanned` (code ID, short link name).
 * WP-CLI: `wp honeill-qr generate <data> [--format=svg|png] [--size=<cm>] [--output=<file>]`, `wp honeill-qr stats [<id|name>]`, `wp honeill-qr diagnostics [clear]`.
 

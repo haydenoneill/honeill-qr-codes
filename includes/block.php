@@ -78,6 +78,12 @@ function honeill_qr_codes_render_svg(string $payload, array $style, string $labe
     return $svg;
 }
 
+/** A logo choice the current user may use: an image they can see in the media library, otherwise none. */
+function honeill_qr_codes_usable_logo($attachment_id) {
+    $attachment_id = absint($attachment_id);
+    return $attachment_id && wp_attachment_is_image($attachment_id) && current_user_can('read_post', $attachment_id) ? $attachment_id : 0;
+}
+
 /**
  * A logo attachment, resized for embedding: a data: URI for SVGs and the raw bytes for PNGs and the scan check.
  *
@@ -165,11 +171,28 @@ function honeill_qr_codes_figure(array $a) {
     if (!empty($a['caption'])) {
         $caption = Honeill_Qr_Codes_Payload::caption($type, $fields, !empty($a['showPassword']));
         if ($caption !== '') {
-            $inner = in_array($type, array('page', 'url'), true) ? '<a href="' . esc_url($caption) . '">' . esc_html(preg_replace('#^https?://#', '', $caption)) . '</a>' : esc_html($caption);
+            $href = honeill_qr_codes_caption_link($type, $fields, $caption);
+            $text = in_array($type, array('page', 'url'), true) ? preg_replace('#^https?://#', '', $caption) : $caption;
+            $inner = $href !== '' ? '<a href="' . esc_url($href) . '">' . esc_html($text) . '</a>' : esc_html($caption);
             $html .= '<figcaption>' . $inner . '</figcaption>';
         }
     }
     return $html . '</figure>';
+}
+
+/** Where a caption links, so people who can't scan can still open it: '' when there's nothing to open. */
+function honeill_qr_codes_caption_link(string $type, array $fields, string $caption) {
+    if (in_array($type, array('page', 'url'), true)) {
+        return $caption;
+    }
+    if (!in_array($type, array('map', 'email', 'phone'), true)) {
+        return '';
+    }
+    try {
+        return (string) esc_url(Honeill_Qr_Codes_Payload::build($type, $fields)); // geo: isn't a link browsers open, so esc_url drops it
+    } catch (InvalidArgumentException $e) {
+        return '';
+    }
 }
 
 add_action('init', 'honeill_qr_codes_register_block');
@@ -201,12 +224,18 @@ function honeill_qr_codes_shortcode($atts) {
     }
     $options = array('type', 'label', 'caption', 'show_password', 'size', 'id');
     $fields = array_diff_key($atts, Honeill_Qr_Codes_Renderer::DEFAULTS, array_flip($options), array('utm_source' => 1, 'utm_medium' => 1, 'utm_campaign' => 1, 'utm_content' => 1));
+    $label = $atts['label'] ?? '';
+    // A map's "label" is its place name, which the automatic description already includes.
+    if (($atts['type'] ?? '') === 'map' && $label !== '') {
+        $fields['label'] = $label;
+        $label = '';
+    }
     return honeill_qr_codes_figure(array(
         'type' => $atts['type'] ?? 'url',
         'fields' => $fields,
         'style' => $style,
         'utm' => $utm,
-        'label' => $atts['label'] ?? '',
+        'label' => $label,
         'caption' => !empty($atts['caption']),
         'showPassword' => !empty($atts['show_password']),
         'size' => $atts['size'] ?? 200,

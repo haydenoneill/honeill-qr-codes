@@ -58,14 +58,14 @@ The plugin header says `Requires PHP: 8.2` and `Requires at least: 6.5`, so Word
 
 | Type | Payload | Notes |
 |---|---|---|
-| page, url | `https://…` + UTM (F10) | `wp_http_validate_url`; http/https only |
+| page, url | `https://…` + UTM (F10) | http/https with a host and no spaces |
 | text | as entered | length capped so it fits version 40 at the chosen error correction |
 | wifi | `WIFI:T:WPA;S:<ssid>;P:<pass>;H:<hidden>;;` | escape `\ ; , : "` with `\`; T is WPA, WEP or nopass |
 | vcard | vCard 3.0, CRLF line endings | escape `, ; \` and newlines; folding is unnecessary (scanners accept long lines) |
 | email | `mailto:a@b?subject=…&body=…` | `is_email`; parameters `rawurlencode`d |
 | phone | `tel:+44…` | digits, `+`, spaces stripped |
 | sms | `SMSTO:<number>:<message>` | widest scanner support |
-| map | `geo:<lat>,<lng>` | lat −90..90, lng −180..180 |
+| map | `https://www.google.com/maps/search/?api=1&query=<lat>,<lng>` by default; `https://maps.apple.com/?ll=…&q=…` or `geo:<lat>,<lng>` on request | lat −90..90, lng −180..180. iPhone cameras don't open `geo:`, so a maps web link is the default: both phones open it in a maps app |
 | event | `BEGIN:VEVENT…END:VEVENT` | UTC times (`…Z`), escape per RFC 5545 |
 
 Wi-Fi passwords live only in the code's post meta and the payload. They're excluded from logs (the logger's redaction list gains `password` and `pass`), from CSV exports and REST responses, and from the `wp honeill-qr` output.
@@ -125,7 +125,7 @@ A block or shortcode can reference a managed code by ID (`codeId`), in which cas
 - **Counting:** `INSERT … ON DUPLICATE KEY UPDATE scans = scans + 1` into `{prefix}honeill_qr_codes_scans (code_id, day, scans)` with primary key `(code_id, day)`. The day is the site's local date, so the reports match the site's clock.
 - **What isn't counted:** `HEAD` requests and well-known link-preview and crawler user agents (Slackbot, facebookexternalhit, WhatsApp, Twitterbot, LinkedInBot, Googlebot, bingbot, Applebot). They get the redirect but no count. The user agent is checked in memory and never stored.
 - **Response:** `302` to the destination with UTM applied, `Cache-Control: no-store, max-age=0`, `X-Robots-Tag: noindex`, and `DONOTCACHEPAGE` defined for caching plugins that honour it.
-- **Destinations:** only ever read from the code's saved meta, never from the request. Allowed schemes are `http`, `https`, `mailto`, `tel`, `sms` and `geo`. Destinations are validated on save, and URLs get `wp_http_validate_url`. Redirects use `wp_redirect` (not `wp_safe_redirect`), because a saved off-site destination is deliberate; the protection is that only editors set it.
+- **Destinations:** only ever read from the code's saved meta, never from the request. Allowed schemes are `http`, `https`, `mailto`, `tel`, `sms` and `geo`. Destinations are validated on save (web addresses must be http or https with a host). Redirects use `wp_redirect` (not `wp_safe_redirect`), because a saved off-site destination is deliberate; the protection is that only editors set it.
 - **UTM (F10):** site-wide defaults `utm_source` (the site name, slugified), `utm_medium=qr` and `utm_campaign` (empty). Each code can override them and adds `utm_content=<slug>`. Existing query parameters are kept; UTM keys already in the URL win.
 - **GA4 event (F12):** if the destination is on the site's own host and the setting is on, `view.js` (enqueued site-wide, about 0.5 KB, only when the setting is on) reads `utm_medium=qr` and `utm_content` on page load. If consent allows (`wp_has_consent('statistics')`, or no consent plugin), it pushes `{event: 'qr_scan', qr_code: '<slug>'}` once per page load. No cookies or storage are used, and caches still work because page caches ignore UTM parameters.
 - **Site Health:** a clash check warns if a page, post or term has the `qr` slug, or if another rewrite rule matches `qr/…`. It also checks that a test request to `/qr/<missing>` returns the plugin's 404 and not a cached 200.

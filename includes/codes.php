@@ -243,9 +243,20 @@ function honeill_qr_codes_field_defs() {
         'email' => array(array('to', __('Email address', 'honeill-qr-codes'), 'email'), array('subject', __('Subject', 'honeill-qr-codes'), 'text'), array('body', __('Message', 'honeill-qr-codes'), 'textarea')),
         'phone' => array(array('number', __('Phone number', 'honeill-qr-codes'), 'tel')),
         'sms' => array(array('number', __('Phone number', 'honeill-qr-codes'), 'tel'), array('message', __('Message', 'honeill-qr-codes'), 'textarea')),
-        'map' => array(array('lat', __('Latitude', 'honeill-qr-codes'), 'text'), array('lng', __('Longitude', 'honeill-qr-codes'), 'text'), array('label', __('Place name (for the caption)', 'honeill-qr-codes'), 'text')),
+        'map' => array(array('lat', __('Latitude', 'honeill-qr-codes'), 'decimal'), array('lng', __('Longitude', 'honeill-qr-codes'), 'decimal'), array('label', __('Place name (for the caption)', 'honeill-qr-codes'), 'text'), array('app', __('Opens in', 'honeill-qr-codes'), 'mapapp')),
         'event' => array(array('title', __('Event name', 'honeill-qr-codes'), 'text'), array('start', __('Starts', 'honeill-qr-codes'), 'datetime-local'), array('end', __('Ends', 'honeill-qr-codes'), 'datetime-local'), array('location', __('Location', 'honeill-qr-codes'), 'text'), array('description', __('Description', 'honeill-qr-codes'), 'textarea')),
     );
+}
+
+/** @return array<string,string>|null The choices for a select field, the first being the default. */
+function honeill_qr_codes_field_options(string $kind) {
+    switch ($kind) {
+        case 'security':
+            return array('WPA' => __('WPA / WPA2 / WPA3', 'honeill-qr-codes'), 'WEP' => 'WEP', 'nopass' => __('No password', 'honeill-qr-codes'));
+        case 'mapapp':
+            return array('google' => __('Google Maps (works on any phone)', 'honeill-qr-codes'), 'apple' => __('Apple Maps', 'honeill-qr-codes'), 'geo' => __('The phone\'s own map app (Android only)', 'honeill-qr-codes'));
+    }
+    return null;
 }
 
 function honeill_qr_codes_box_content(WP_Post $post) {
@@ -270,12 +281,14 @@ function honeill_qr_codes_box_content(WP_Post $post) {
                 echo '<textarea id="' . esc_attr($id) . '" name="' . esc_attr($name) . '" rows="4" class="large-text">' . esc_textarea($value) . '</textarea>';
             } elseif ($kind === 'checkbox') {
                 echo '<input type="checkbox" id="' . esc_attr($id) . '" name="' . esc_attr($name) . '" value="1"' . checked($value !== '', true, false) . '>';
-            } elseif ($kind === 'security') {
+            } elseif (($options = honeill_qr_codes_field_options($kind)) !== null) {
                 echo '<select id="' . esc_attr($id) . '" name="' . esc_attr($name) . '">';
-                foreach (array('WPA' => __('WPA / WPA2 / WPA3', 'honeill-qr-codes'), 'WEP' => 'WEP', 'nopass' => __('No password', 'honeill-qr-codes')) as $k => $l) {
-                    echo '<option value="' . esc_attr($k) . '"' . selected($value ?: 'WPA', $k, false) . '>' . esc_html($l) . '</option>';
+                foreach ($options as $k => $l) {
+                    echo '<option value="' . esc_attr($k) . '"' . selected($value ?: (string) array_key_first($options), $k, false) . '>' . esc_html($l) . '</option>';
                 }
                 echo '</select>';
+            } elseif ($kind === 'decimal') {
+                echo '<input type="text" inputmode="decimal" id="' . esc_attr($id) . '" name="' . esc_attr($name) . '" value="' . esc_attr($value) . '" class="regular-text" autocomplete="off">';
             } else {
                 echo '<input type="' . esc_attr($kind) . '" id="' . esc_attr($id) . '" name="' . esc_attr($name) . '" value="' . esc_attr($value) . '" class="regular-text" autocomplete="' . ($kind === 'password' ? 'new-password' : 'off') . '"' . ($kind === 'password' ? ' data-1p-ignore data-lpignore="true" spellcheck="false"' : '') . '>';
             }
@@ -301,7 +314,7 @@ function honeill_qr_codes_box_style(WP_Post $post) {
     echo '<table class="form-table" role="presentation">';
     $row('honeill-qr-fg', __('Code colour', 'honeill-qr-codes'), '<input type="color" id="honeill-qr-fg" name="honeill_qr[style][fg]" value="' . esc_attr($s['fg']) . '">');
     $row('honeill-qr-bg', __('Background colour', 'honeill-qr-codes'), '<input type="color" id="honeill-qr-bg" name="honeill_qr[style][bg]" value="' . esc_attr($s['bg']) . '">');
-    $row('honeill-qr-gradient', __('Fade to a second colour', 'honeill-qr-codes'), '<input type="checkbox" id="honeill-qr-gradient-on" name="honeill_qr[style][gradient_on]" value="1"' . checked($s['gradient'] !== '', true, false) . ' aria-label="' . esc_attr__('Use a second colour', 'honeill-qr-codes') . '"> <input type="color" id="honeill-qr-gradient" name="honeill_qr[style][gradient]" value="' . esc_attr($s['gradient'] ?: '#2271b1') . '">');
+    $row('honeill-qr-gradient-on', __('Fade to a second colour', 'honeill-qr-codes'), '<input type="checkbox" id="honeill-qr-gradient-on" name="honeill_qr[style][gradient_on]" value="1"' . checked($s['gradient'] !== '', true, false) . '> <input type="color" id="honeill-qr-gradient" aria-label="' . esc_attr__('Second colour', 'honeill-qr-codes') . '" name="honeill_qr[style][gradient]" value="' . esc_attr($s['gradient'] ?: '#2271b1') . '">');
     $row('honeill-qr-shape', __('Dots', 'honeill-qr-codes'), $select('honeill_qr[style][shape]', 'honeill-qr-shape', array('square' => __('Square', 'honeill-qr-codes'), 'rounded' => __('Rounded', 'honeill-qr-codes'), 'dots' => __('Circles', 'honeill-qr-codes')), $s['shape']));
     $row('honeill-qr-eye', __('Corner squares', 'honeill-qr-codes'), $select('honeill_qr[style][eye]', 'honeill-qr-eye', array('square' => __('Square', 'honeill-qr-codes'), 'rounded' => __('Rounded', 'honeill-qr-codes')), $s['eye']));
     $row('honeill-qr-quiet', __('Margin (in dots)', 'honeill-qr-codes'), '<input type="number" id="honeill-qr-quiet" name="honeill_qr[style][quiet]" min="2" max="6" value="' . esc_attr((string) $s['quiet']) . '" class="small-text">');
@@ -309,7 +322,7 @@ function honeill_qr_codes_box_style(WP_Post $post) {
         . '<span id="honeill-qr-logo-preview">' . ($s['logo'] ? wp_get_attachment_image($s['logo'], array(40, 40)) : '') . '</span> '
         . '<button type="button" class="button" id="honeill-qr-logo-choose">' . esc_html($s['logo'] ? __('Change logo', 'honeill-qr-codes') : __('Choose logo', 'honeill-qr-codes')) . '</button> '
         . '<button type="button" class="button-link" id="honeill-qr-logo-remove"' . ($s['logo'] ? '' : ' hidden') . '>' . esc_html__('Remove logo', 'honeill-qr-codes') . '</button>'
-        . (get_option('site_icon') ? ' <button type="button" class="button-link" id="honeill-qr-logo-site" data-id="' . esc_attr((string) get_option('site_icon')) . '">' . esc_html__('Use the site icon', 'honeill-qr-codes') . '</button>' : ''));
+        . (get_option('site_icon') ? ' <button type="button" class="button-link" id="honeill-qr-logo-site" data-id="' . esc_attr((string) get_option('site_icon')) . '" data-url="' . esc_url((string) wp_get_attachment_image_url((int) get_option('site_icon'), 'thumbnail')) . '">' . esc_html__('Use the site icon', 'honeill-qr-codes') . '</button>' : ''));
     $row('honeill-qr-logo-size', __('Logo size (% of the code)', 'honeill-qr-codes'), '<input type="number" id="honeill-qr-logo-size" name="honeill_qr[style][logo_size]" min="10" max="25" value="' . esc_attr((string) $s['logo_size']) . '" class="small-text">');
     echo '</table>';
 }
@@ -318,9 +331,10 @@ function honeill_qr_codes_box_tracking(WP_Post $post) {
     $code = honeill_qr_codes_code($post->ID);
     $settings = honeill_qr_codes_settings();
     $locked = $code['slug'] !== '' && honeill_qr_codes_scan_total($post->ID) > 0;
-    echo '<div id="honeill-qr-tracking-fields">';
+    echo '<p id="honeill-qr-tracking-none"' . (in_array($code['type'], HONEILL_QR_CODES_TRACKABLE, true) ? ' hidden' : '') . '>' . esc_html__('Scans can be counted for links, emails, calls, text messages and map locations.', 'honeill-qr-codes') . '</p>';
+    echo '<div id="honeill-qr-tracking-fields"' . (in_array($code['type'], HONEILL_QR_CODES_TRACKABLE, true) ? '' : ' hidden') . '>';
     echo '<p><label><input type="checkbox" name="honeill_qr[tracked]" value="1"' . checked($code['tracked'], true, false) . '> ' . esc_html__('Count scans with a short link', 'honeill-qr-codes') . '</label></p>';
-    echo '<p><label for="honeill-qr-slug">' . esc_html__('Short link name', 'honeill-qr-codes') . '</label><br><code>' . esc_html(home_url('/qr/')) . '</code><input type="text" id="honeill-qr-slug" name="honeill_qr[slug]" value="' . esc_attr($code['slug']) . '" pattern="[a-z0-9-]{3,64}" class="widefat"' . ($locked ? ' readonly aria-describedby="honeill-qr-slug-locked"' : '') . '></p>';
+    echo '<p><label for="honeill-qr-slug">' . esc_html__('Short link name', 'honeill-qr-codes') . '</label><br><code>' . esc_html((string) get_option('permalink_structure') === '' ? add_query_arg('honeill_qr', '', home_url('/')) : home_url('/qr/')) . '</code><input type="text" id="honeill-qr-slug" name="honeill_qr[slug]" value="' . esc_attr($code['slug']) . '" pattern="[a-z0-9-]{3,64}" class="widefat"' . ($locked ? ' readonly aria-describedby="honeill-qr-slug-locked"' : '') . '></p>';
     if ($locked) {
         echo '<p id="honeill-qr-slug-locked" class="description">' . esc_html__('Locked: this code has been scanned, so the printed link must keep working.', 'honeill-qr-codes') . '</p>';
     }
@@ -396,7 +410,9 @@ function honeill_qr_codes_save(int $post_id, WP_Post $post) {
         $style['gradient'] = '';
     }
     unset($style['gradient_on']);
-    $style = Honeill_Qr_Codes_Renderer::normalise(array_map('sanitize_text_field', array_map('strval', $style)));
+    $style = array_map('sanitize_text_field', array_map('strval', array_filter($style, 'is_scalar')));
+    $style['logo'] = honeill_qr_codes_usable_logo($style['logo'] ?? 0);
+    $style = Honeill_Qr_Codes_Renderer::normalise($style);
     $utm = array();
     foreach (array('utm_source', 'utm_medium', 'utm_campaign') as $key) {
         $utm[$key] = sanitize_text_field((string) ($in['utm'][$key] ?? ''));
@@ -533,7 +549,7 @@ function honeill_qr_codes_privacy_text() {
     if (!function_exists('wp_add_privacy_policy_content')) {
         return;
     }
-    $content = '<p class="privacy-policy-tutorial">' . esc_html__('QR codes are made on your own server; nothing in them is sent to another service. If a code counts scans, its short link adds one to that code\'s count for the day: no IP address, browser details, cookie or other information about the person is stored. If you turned on the Google Analytics scan event, the page someone lands on after scanning adds a "qr_scan" event (with the code\'s short link name only) to your tag manager\'s data layer. If a consent plugin that supports the WP Consent API is active, the event is only added once the visitor has allowed statistics; otherwise your own tag manager setup decides what happens to it. If an administrator agreed to share anonymous usage statistics, the site sends the plugin\'s author its version numbers and code counts once a week, never anything about visitors.', 'honeill-qr-codes') . '</p>'
+    $content = '<p class="privacy-policy-tutorial">' . esc_html__('QR codes are made on your own server; nothing in them is sent to another service. If a code counts scans, its short link adds one to that code\'s count for the day: no IP address, browser details, cookie or other information about the person is stored. If you turned on the Google Analytics scan event, the page someone lands on after scanning adds a "qr_scan" event (with the code\'s short link name only) to your tag manager\'s data layer. If a consent plugin that supports the WP Consent API is active, the event is only added once the visitor has allowed statistics; otherwise your own tag manager setup decides what happens to it. If an administrator agreed to share usage statistics, the site sends the plugin\'s author technical details once a week (its address, software versions and how many posts, pages, users and media items it has), never anything about visitors.', 'honeill-qr-codes') . '</p>'
         . '<p><strong class="privacy-policy-tutorial">' . esc_html__('Suggested text:', 'honeill-qr-codes') . ' </strong>'
         . esc_html__('Some of our QR codes open a short link on this website before taking you to the page or app it\'s for. We count how many times each code is scanned per day, so we know which ones are useful; we don\'t record who scanned it or anything about your device.', 'honeill-qr-codes') . '</p>';
     wp_add_privacy_policy_content(__('Honeill QR Codes', 'honeill-qr-codes'), wp_kses_post($content));

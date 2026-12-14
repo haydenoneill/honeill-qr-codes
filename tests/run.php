@@ -90,7 +90,10 @@ check('contact card: vCard 3.0 with escaped values and CRLF lines', strpos($vcar
 check('email: mailto with encoded subject and body', Honeill_Qr_Codes_Payload::build('email', array('to' => 'a@example.com', 'subject' => 'Hi there', 'body' => 'A&B')) === 'mailto:a@example.com?subject=Hi%20there&body=A%26B');
 check('email: invalid address refused', build_error('email', array('to' => 'not-an-email')) !== '');
 check('phone and SMS keep digits and a leading +', Honeill_Qr_Codes_Payload::build('phone', array('number' => '+44 (0)191 123 4567')) === 'tel:+4401911234567' && Honeill_Qr_Codes_Payload::build('sms', array('number' => '07700 900123', 'message' => 'Hi')) === 'SMSTO:07700900123:Hi');
-check('map: geo URI, out-of-range refused', Honeill_Qr_Codes_Payload::build('map', array('lat' => '55.1270', 'lng' => '-1.5100')) === 'geo:55.127,-1.51' && build_error('map', array('lat' => '91', 'lng' => '0')) !== '');
+check('map: a Google Maps link by default (opens on iPhones), Apple Maps and geo: on request, out-of-range refused', Honeill_Qr_Codes_Payload::build('map', array('lat' => '55.1270', 'lng' => '-1.5100')) === 'https://www.google.com/maps/search/?api=1&query=55.127%2C-1.51'
+    && Honeill_Qr_Codes_Payload::build('map', array('lat' => '55.127', 'lng' => '-1.51', 'label' => 'Blyth Beach', 'app' => 'apple')) === 'https://maps.apple.com/?ll=55.127%2C-1.51&q=Blyth%20Beach'
+    && Honeill_Qr_Codes_Payload::build('map', array('lat' => '55.127', 'lng' => '-1.51', 'app' => 'geo')) === 'geo:55.127,-1.51'
+    && build_error('map', array('lat' => '91', 'lng' => '0')) !== '');
 $event = Honeill_Qr_Codes_Payload::build('event', array('title' => 'Launch, party', 'start' => '2027-01-15 18:00 UTC'));
 check('event: VEVENT in UTC, one hour by default, escaped', strpos($event, "SUMMARY:Launch\\, party\r\nDTSTART:20270115T180000Z\r\nDTEND:20270115T190000Z") !== false);
 check('unknown type refused', build_error('fax', array()) !== '');

@@ -42,6 +42,17 @@ add_action('transition_post_status', static function ($new, $old, $post) {
     honeill_qr_codes_forget_slug($post->ID);
 }, 10, 3);
 add_action('before_delete_post', 'honeill_qr_codes_forget_slug');
+
+/** A code deleted for good takes its scan counts with it, so exports and totals don't keep orphaned rows. */
+add_action('deleted_post', 'honeill_qr_codes_delete_scans', 10, 2);
+function honeill_qr_codes_delete_scans($post_id, $post) {
+    if (!$post || $post->post_type !== 'honeill_qr') {
+        return;
+    }
+    global $wpdb;
+    $wpdb->delete(honeill_qr_codes_scans_table(), array('code_id' => (int) $post_id), array('%d')); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+    wp_cache_delete('totals', 'honeill_qr_codes');
+}
 add_action('updated_post_meta', static function ($meta_id, $post_id, $key, $value) {
     if ($key === '_honeill_qr_tracked') {
         honeill_qr_codes_forget_slug($post_id);
