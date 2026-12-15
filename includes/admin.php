@@ -87,7 +87,7 @@ function honeill_qr_settings_page() {
         $tab = current_user_can('manage_options') ? 'settings' : 'help';
     }
 
-    echo '<div class="wrap"><h1>' . esc_html__('Honeill QR Codes', 'honeill-qr-codes') . '</h1>';
+    echo '<div class="wrap honeill-qr-page"><h1>' . esc_html__('Honeill QR Codes', 'honeill-qr-codes') . '</h1>';
     honeill_qr_nav($tab);
 
     $notice = get_transient('honeill_qr_notice_' . get_current_user_id());
