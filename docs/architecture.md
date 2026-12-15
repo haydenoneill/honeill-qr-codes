@@ -72,7 +72,7 @@ Nothing about the person scanning is stored.
 
 ## Requirements check
 
-The plugin header says `Requires PHP: 8.2` and `Requires at least: 6.5`, so WordPress refuses to activate it on older PHP. On top of that, the bootstrap checks for `ext-mbstring`, without which it shows a notice and loads nothing. Without GD, it still works for SVG output. PNG downloads and the decode check are then unavailable, and Site Health says why.
+The plugin header says `Requires PHP: 8.2` and `Requires at least: 6.5`, so WordPress refuses to activate it on older PHP. On top of that, the bootstrap checks for `ext-mbstring`, without which it loads nothing and says so on the Plugins screen only (WordPress.org guideline 11 asks for notices to be limited in scope). Without GD, it still works for SVG output. PNG downloads and the decode check are then unavailable, and Site Health says why.
 
 ## Payloads (F3)
 

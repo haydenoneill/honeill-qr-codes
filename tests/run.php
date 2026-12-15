@@ -38,6 +38,8 @@ function wp_check_invalid_utf8($s) { return mb_check_encoding((string) $s, 'UTF-
 function wp_timezone() { return new DateTimeZone($GLOBALS['options']['timezone_string'] ?? 'UTC'); }
 function get_posts($args) { return in_array($args['meta_value'] ?? '', $GLOBALS['taken_slugs'] ?? array(), true) ? array(99) : array(); }
 $GLOBALS['options']['permalink_structure'] = '/%postname%/';
+function current_user_can() { return $GLOBALS['can'] ?? true; }
+function get_current_screen() { return ($GLOBALS['screen'] ?? '') === '' ? null : (object) array('id' => $GLOBALS['screen']); }
 
 $failures = 0;
 function check($label, $ok) {
@@ -154,6 +156,20 @@ $GLOBALS['options']['permalink_structure'] = '';
 check('plain permalinks: short links use the query string WordPress reads', honeill_qr_short_url('summer-menu') === 'https://example.test/?honeill_qr=summer-menu');
 $GLOBALS['options']['permalink_structure'] = '/%postname%/';
 check('CSV cells can\'t become spreadsheet formulas', honeill_qr_csv_cell('=HYPERLINK("x")') === "'=HYPERLINK(\"x\")" && honeill_qr_csv_cell('@sum') === "'@sum" && honeill_qr_csv_cell('Menu') === 'Menu');
+
+// The "needs mbstring" notice stays on the Plugins screen (WordPress.org guideline 11)
+function honeill_qr_notice_on(string $screen): bool
+{
+    $GLOBALS['screen'] = $screen;
+    ob_start();
+    honeill_qr_requires_notice();
+    return ob_get_clean() !== '';
+}
+check('the "needs mbstring" notice shows on the Plugins screen', honeill_qr_notice_on('plugins') && honeill_qr_notice_on('plugins-network'));
+check('and on no other admin page', !honeill_qr_notice_on('dashboard') && !honeill_qr_notice_on('edit-post') && !honeill_qr_notice_on('tools') && !honeill_qr_notice_on(''));
+$GLOBALS['can'] = false;
+check('and never for someone who can\'t manage plugins', !honeill_qr_notice_on('plugins'));
+unset($GLOBALS['can'], $GLOBALS['screen']);
 
 // The one-time upgrade has its own stand-ins, so it runs in its own process
 passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/upgrade.php'), $upgrade_failed);
