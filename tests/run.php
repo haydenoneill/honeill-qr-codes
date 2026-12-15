@@ -177,5 +177,13 @@ $failures += $upgrade_failed ? 1 : 0;
 passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/telemetry.php'), $telemetry_failed);
 $failures += $telemetry_failed ? 1 : 0;
 
+// The block's editor script is JavaScript, so its checks need Node (CI has it); 127 is the shell saying Node isn't installed
+passthru('node ' . escapeshellarg(__DIR__ . '/block.test.js'), $block_failed);
+if ($block_failed === 127) {
+    echo "skip the block's checks: Node isn't installed\n";
+} else {
+    $failures += $block_failed ? 1 : 0;
+}
+
 echo $failures ? "\n{$failures} check(s) failed.\n" : "\nAll checks passed.\n";
 exit($failures ? 1 : 0);

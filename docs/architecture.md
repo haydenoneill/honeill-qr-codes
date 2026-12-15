@@ -49,6 +49,7 @@ vendor-prefixed/                Strauss output, committed (see ADR 0001)
 composer.json, composer.lock    dev-time only; not shipped
 uninstall.php                   removes everything, under current and earlier names
 tests/run.php                   logic, upgrade, consent and Public API checks
+tests/block.test.js             the block's Scan tracking panel, with stand-ins for the editor packages
 ```
 
 The JavaScript is plain, hand-written ES5 using `wp.element.createElement`, the same as the City add-on, so there's no JS build step.
@@ -210,6 +211,7 @@ The shared telemetry file keeps its few layout styles and its one-line dismiss s
   - a render-and-decode round trip for each type (CI has GD);
   - contract tests for the Public API.
 - **`tests/upgrade.php`, `tests/telemetry.php`:** the shared one-time upgrade and the shared consent steps for usage statistics, each with its own WordPress stand-ins. `tests/run.php` runs both.
+- **`tests/block.test.js`:** what the block's "Scan tracking" panel says for a saved code that counts scans and for one that doesn't, published or not. It loads `blocks/qr-code/index.js` with stand-ins for the editor packages. `tests/run.php` runs it when Node is installed, and says so when it isn't.
 - **CI matrix:** PHP 8.2 and 8.4 syntax, PHPCompatibility `8.2-`, Plugin Check, the tests, and a job that runs `composer install && strauss` and fails if `vendor-prefixed/` differs from what's committed.
 - **Staging (haydeno6.sg-host.com):**
   - every content type scanned with a real iPhone and Android camera;

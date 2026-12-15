@@ -91,7 +91,7 @@ The QR library ([chillerlan/php-qrcode](https://github.com/chillerlan/php-qrcode
 ```bash
 composer install     # dev dependencies, including Strauss
 composer prefix      # rebuild vendor-prefixed/ after changing composer.lock
-php tests/run.php    # logic, upgrade and Public API checks, no WordPress needed
+php tests/run.php    # logic, upgrade and Public API checks, no WordPress needed; runs the block's checks too when Node is installed
 ```
 
 CI runs PHP 8.2 and 8.4 syntax checks, the tests, PHPCompatibility, WordPress Plugin Check on the packaged build, and fails if `vendor-prefixed/` doesn't match what `composer prefix` produces from `composer.lock`.
