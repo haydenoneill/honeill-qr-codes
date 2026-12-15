@@ -41,6 +41,7 @@ add_action('plugins_loaded', 'honeill_qr_boot');
 function honeill_qr_boot() {
     if (!honeill_qr_ready()) {
         add_action('admin_notices', 'honeill_qr_requires_notice');
+        add_action('network_admin_notices', 'honeill_qr_requires_notice');
         return;
     }
     require_once __DIR__ . '/vendor-prefixed/autoload.php';
@@ -59,8 +60,10 @@ function honeill_qr_boot() {
     }
 }
 
+/** Shown only on the Plugins screen, where the plugin is managed, not on every admin page. */
 function honeill_qr_requires_notice() {
-    if (!current_user_can('activate_plugins')) {
+    $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+    if (!$screen || !in_array($screen->id, array('plugins', 'plugins-network'), true) || !current_user_can('activate_plugins')) {
         return;
     }
     echo '<div class="notice notice-error"><p>' . esc_html__('Honeill QR Codes needs the PHP mbstring extension, which this server does not have. Ask your host to enable it (most hosts have a "PHP extensions" setting for this); the plugin does nothing until then.', 'honeill-qr-codes') . '</p></div>';
