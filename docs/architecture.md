@@ -87,7 +87,7 @@ The plugin header says `Requires PHP: 8.2` and `Requires at least: 6.5`, so Word
 | email | `mailto:a@b?subject=…&body=…` | `is_email`; parameters `rawurlencode`d |
 | phone | `tel:+44…` | digits, `+`, spaces stripped |
 | sms | `SMSTO:<number>:<message>` | widest scanner support |
-| map | `https://www.google.com/maps/search/?api=1&query=<lat>,<lng>` by default; `https://maps.apple.com/?ll=…&q=…` or `geo:<lat>,<lng>` on request | lat −90..90, lng −180..180. iPhone cameras don't open `geo:`, so a maps web link is the default: both phones open it in a maps app |
+| map | `https://www.google.com/maps/search/?api=1&query=<lat>,<lng>` by default; `https://maps.apple.com/?ll=…&q=…` or `geo:<lat>,<lng>` on request | lat −90..90, lng −180..180. Not every iPhone camera opens `geo:` (one scanned on 15 December 2026 did), so a maps web link is the default: both phones open it in a maps app |
 | event | `BEGIN:VEVENT…END:VEVENT` | UTC times (`…Z`), escape per RFC 5545 |
 
 Wi-Fi passwords live only in the code's post meta and the payload. They're excluded from logs (the logger's redaction list gains `password` and `pass`), from CSV exports and REST responses, and from the `wp honeill-qr` output.
