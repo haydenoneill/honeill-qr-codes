@@ -48,7 +48,7 @@ blocks/qr-code/                 block.json, index.js, index.asset.php, style.css
 vendor-prefixed/                Strauss output, committed (see ADR 0001)
 composer.json, composer.lock    dev-time only; not shipped
 uninstall.php                   removes everything, under current and earlier names
-tests/run.php                   logic, upgrade and Public API checks
+tests/run.php                   logic, upgrade, consent and Public API checks
 ```
 
 The JavaScript is plain, hand-written ES5 using `wp.element.createElement`, the same as the City add-on, so there's no JS build step.
@@ -63,7 +63,7 @@ The JavaScript is plain, hand-written ES5 using `wp.element.createElement`, the 
 | Table | `{prefix}honeill_qr_log` | Diagnostics (the shared logger), 30 days and 1,000 rows |
 | Option | `honeill_qr_settings` | The UTM defaults and the Google Analytics switch |
 | Option | `honeill_qr_rules`, `_scans_db`, `_version` | The version the rewrite rules and the scans table were last set up for; the version the one-time upgrade last ran for |
-| Option | `honeill_qr_log_level`, `_log_db`, `_telemetry`, `_telemetry_counts`, `_telemetry_forget`, `_install_id` | The shared logger and telemetry |
+| Option | `honeill_qr_log_level`, `_log_db`, `_telemetry`, `_telemetry_counts`, `_telemetry_counts_list`, `_telemetry_counts_asked`, `_telemetry_forget`, `_install_id` | The shared logger and telemetry (`_counts_list` is which list of feature counts the site agreed to, `_counts_asked` the newest list it has answered about) |
 | Object cache | group `honeill_qr` | Short link lookups and scan totals |
 | Transients | `honeill_qr_notice_{user}`, `honeill_qr_save_{user}`, `honeill_qr_unknown_logged` | One-shot notices, and a limit on how often an unknown short link is logged |
 | Cron | `honeill_qr_daily`, `_telemetry_send`, `_telemetry_forget` | Prunes the diagnostics log each day; the others only when usage statistics are on |
@@ -209,6 +209,7 @@ The shared telemetry file keeps its few layout styles and its one-line dismiss s
   - the bot list;
   - a render-and-decode round trip for each type (CI has GD);
   - contract tests for the Public API.
+- **`tests/upgrade.php`, `tests/telemetry.php`:** the shared one-time upgrade and the shared consent steps for usage statistics, each with its own WordPress stand-ins. `tests/run.php` runs both.
 - **CI matrix:** PHP 8.2 and 8.4 syntax, PHPCompatibility `8.2-`, Plugin Check, the tests, and a job that runs `composer install && strauss` and fails if `vendor-prefixed/` differs from what's committed.
 - **Staging (haydeno6.sg-host.com):**
   - every content type scanned with a real iPhone and Android camera;
