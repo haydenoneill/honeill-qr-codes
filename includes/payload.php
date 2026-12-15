@@ -107,7 +107,7 @@ final class Honeill_QR_Payload
                     throw new InvalidArgumentException(__('Enter a latitude between -90 and 90 and a longitude between -180 and 180.', 'honeill-qr-codes'));
                 }
                 $at = self::coord((float) $lat) . ',' . self::coord((float) $lng);
-                // iPhone cameras don't open geo: links, so the default is a web link both phones open in a maps app.
+                // Not every iPhone camera opens geo: links, so the default is a web link both phones open in a maps app.
                 if ($s('app') === 'geo') {
                     return 'geo:' . $at;
                 }

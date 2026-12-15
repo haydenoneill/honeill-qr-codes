@@ -141,6 +141,14 @@ Tools → Honeill QR Codes → Diagnostics. It records problems by default, and 
 
 On the Help tab under Tools → Honeill QR Codes: getting started, every setting explained, and fixes for common problems. If you're still stuck, ask on the plugin's support forum on WordPress.org.
 
+== Screenshots ==
+
+1. The QR Code block in the editor, with its size and caption settings.
+2. Editing a saved code: what it opens, its colours and shape, a preview, and downloads as SVG or print-ready PNG.
+3. Your saved codes, with their short links and how often each has been scanned.
+4. Settings: campaign tracking for your analytics, and the scan event for Google Analytics.
+5. The Dashboard box with the most-scanned codes.
+
 == Bundled libraries ==
 
 * chillerlan/php-qrcode 6 (MIT / Apache-2.0), with its dependency chillerlan/php-settings-container, prefixed under `Honeill\QrCodes\Vendor` so it can't clash with other plugins. Licences are kept in `vendor-prefixed/`.
