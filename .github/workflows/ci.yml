@@ -75,10 +75,8 @@ jobs:
         run: |
           ~/.composer/vendor/bin/phpcs --standard=PHPCompatibilityWP --runtime-set testVersion 8.2- \
             --extensions=php --ignore=vendor/,vendor-prefixed/ --report=checkstyle . | cs2pr
-      - name: WordPress Coding Standards (report only, shown as warnings)
-        run: |
-          ~/.composer/vendor/bin/phpcs --standard=WordPress --extensions=php --ignore=vendor/,vendor-prefixed/ \
-            --report=checkstyle . | cs2pr --errors-as-warnings --graceful-warnings || true
+      - name: WordPress security, database and translation checks (.phpcs.xml.dist)
+        run: ~/.composer/vendor/bin/phpcs --standard=.phpcs.xml.dist --report=checkstyle | cs2pr
 
   prefixed:
     name: vendor-prefixed matches composer.lock
