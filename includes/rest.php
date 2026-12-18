@@ -98,8 +98,7 @@ function honeill_qr_rest_preview(WP_REST_Request $request) {
     $svg = '';
     try {
         $svg = Honeill_QR_Renderer::svg($payload, $style, $label, $logo['uri']);
-    } catch (InvalidArgumentException $e) {
-        // Already reported by the check.
+    } catch (InvalidArgumentException $e) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- already reported by the check.
     }
     return array('svg' => $svg) + $check;
 }

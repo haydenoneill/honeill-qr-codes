@@ -12,6 +12,6 @@ QR codes made on the site's own server, with optional scan counts through `/qr/<
 - Stored names: add an option, cron hook, table or user meta key to `uninstall.php` when you add it. Renaming one needs an entry in `honeill_qr_renamed()` in `includes/upgrade.php`.
 - The QR library is bundled under `Honeill\QrCodes\Vendor` (ADR 0001). After changing `composer.lock`, run `composer prefix` and commit `vendor-prefixed/`.
 - Privacy: nothing about the person scanning is stored, and Wi-Fi passwords, IP addresses and user agents never reach the log.
-- Checks: `php tests/run.php` (CI also runs PHP 8.2 and 8.4 syntax, PHPCompatibility, Plugin Check and the vendor-prefixed check).
+- Checks: `php tests/run.php` (CI also runs PHP 8.2 and 8.4 syntax, PHPCompatibility, Plugin Check and the vendor-prefixed check). `.phpcs.xml.dist` runs WordPress's security, database, translation and API checks without its layout and comment rules (this plugin keeps its own style); CI fails on any finding, so a deliberate exception gets a `phpcs:ignore` naming the rule and saying why.
 - Style: match the existing code and `.editorconfig` (4 spaces in PHP and CSS, tabs in JS, no `=` or `=>` lined up in columns), no comments that restate the code, British English in user-facing text, every string translatable with the `honeill-qr-codes` text domain.
 - Releases: bump `Version:` and `HONEILL_QR_VERSION` in the main file, `Stable tag:` and the changelog in `readme.txt` in one PR; after merging, Hayden runs `wp-release`.
