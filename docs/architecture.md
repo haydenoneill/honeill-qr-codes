@@ -35,7 +35,7 @@ includes/payload.php            content types → QR payload strings (pure funct
 includes/renderer.php           SVG, PNG, logo, scannability check, cache
 includes/codes.php              CPT honeill_qr, its edit screen, meta, slug rules, downloads, privacy text
 includes/redirect.php           /qr/<slug> rewrite, counting, the scans table, GA4 script
-includes/reports.php            admin list columns, per-code chart, dashboard widget, CSV
+includes/reports.php            admin list columns, per-code chart, dashboard widget, CSV, feature counts
 includes/rest.php               preview, download and saved-code routes for the block
 includes/block.php              block registration, render callback, shortcode, honeill_qr_svg()
 includes/health.php             Site Health test and its self-check route

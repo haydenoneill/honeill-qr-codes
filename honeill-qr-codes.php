@@ -30,7 +30,9 @@ honeill_qr_upgrade();
 require_once __DIR__ . '/includes/logger.php';
 Honeill_QR_Logger::boot();
 require_once __DIR__ . '/includes/telemetry.php';
-Honeill_QR_Telemetry::boot(__FILE__, HONEILL_QR_VERSION, array('tools_page_honeill-qr-codes', 'edit-honeill_qr'));
+Honeill_QR_Telemetry::boot(__FILE__, HONEILL_QR_VERSION, array('tools_page_honeill-qr-codes', 'edit-honeill_qr'), static function () {
+    return __('how many QR codes the site has and of which kinds (link, Wi-Fi, contact card and so on), how many are tracked or have a logo, the total number of scans in the past week, and whether the Google Analytics scan event is on (never what the codes contain or who scanned them)', 'honeill-qr-codes');
+});
 
 /** mbstring is the one extension the QR library can't work without; GD only adds PNGs and the decode check. */
 function honeill_qr_ready() {

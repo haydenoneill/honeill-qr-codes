@@ -136,6 +136,13 @@ require dirname(__DIR__) . '/includes/block.php';
 require dirname(__DIR__) . '/includes/codes.php';
 require dirname(__DIR__) . '/includes/redirect.php';
 require dirname(__DIR__) . '/includes/reports.php';
+$counted = honeill_qr_feature_counts(array(
+    array('type' => 'url', 'tracked' => true, 'logo' => 12),
+    array('type' => 'wifi', 'tracked' => true, 'logo' => 0),
+    array('type' => 'url', 'tracked' => false, 'logo' => 0),
+));
+check('feature counts: kinds, tracked and logos as totals only (a Wi-Fi code can\'t be tracked)', $counted === array('codes' => 3, 'codes_url' => 2, 'codes_text' => 0, 'codes_wifi' => 1, 'codes_vcard' => 0, 'codes_email' => 0, 'codes_phone' => 0, 'codes_sms' => 0, 'codes_map' => 0, 'codes_event' => 0, 'tracked' => 1, 'with_logo' => 1));
+check('feature counts: no codes, all zero', honeill_qr_feature_counts(array()) === array('codes' => 0, 'codes_url' => 0, 'codes_text' => 0, 'codes_wifi' => 0, 'codes_vcard' => 0, 'codes_email' => 0, 'codes_phone' => 0, 'codes_sms' => 0, 'codes_map' => 0, 'codes_event' => 0, 'tracked' => 0, 'with_logo' => 0));
 $code = array('id' => 1, 'title' => 'Menu', 'status' => 'publish', 'type' => 'url', 'fields' => array('url' => 'https://example.com/menu?table=4'), 'style' => array(), 'tracked' => true, 'slug' => 'summer-menu', 'utm' => array('utm_campaign' => 'summer'));
 check('tracked link: printed code is the short link', honeill_qr_code_payload($code) === 'https://example.test/qr/summer-menu/');
 check('tracked link: redirect keeps the link\'s own query and adds site UTM, overrides and the slug', honeill_qr_destination($code) === 'https://example.com/menu?table=4&utm_source=example-caf-ltd&utm_medium=qr&utm_campaign=summer&utm_content=summer-menu');
