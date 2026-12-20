@@ -89,6 +89,7 @@ Optional usage statistics:
 * **Only if you opt in.** Nothing is sent until an administrator clicks "Allow" on the one-time notice on this plugin's own settings screen, or turns it on there. It is off by default and can be turned off at any time.
 * **When it connects:** once shortly after you opt in, then once a week. When you opt out or delete the plugin, it asks for your site's data to be erased, and keeps asking for up to a day if the request fails; anything not erased that way is deleted automatically after 12 months without a report.
 * **What is sent:** the plugin name and version, a random ID created for your site, your site address, WordPress/PHP/database versions, site language, whether it is a multisite, the number of users, published posts, published pages and media items, the web server type (for example Apache or nginx, without its version), the active theme's name and the PHP memory limit. Your site address can identify you or your business, so it is treated as personal data; no content, passwords or anything about your visitors is sent.
+* **Feature counts, only with a separate yes (asked as its own question after you allow usage statistics):** how many QR codes the site has and how many of each kind (link, Wi-Fi, contact card and so on), how many are tracked or have a logo, the total number of scans in the past week, and whether the Google Analytics scan event is on. Never what the codes contain or who scanned them.
 * **Privacy and terms:** https://plugin-telemetry.haydenoneill.co.uk/privacy
 
 == Installation ==

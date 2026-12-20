@@ -164,3 +164,54 @@ function honeill_qr_csv() {
     fclose($out); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- php://output
     exit;
 }
+
+/**
+ * The feature counts from a list of codes: how many, how many of each kind, how many tracked and with a logo.
+ *
+ * @param array<int,array{type: string, tracked: bool, logo: int}> $codes
+ * @return array<string,mixed>
+ */
+function honeill_qr_feature_counts(array $codes) {
+    $counts = array('codes' => count($codes));
+    foreach (array('url', 'text', 'wifi', 'vcard', 'email', 'phone', 'sms', 'map', 'event') as $type) {
+        $counts['codes_' . $type] = 0;
+    }
+    $tracked = 0;
+    $logos = 0;
+    foreach ($codes as $code) {
+        if (isset($counts['codes_' . $code['type']])) {
+            $counts['codes_' . $code['type']]++;
+        }
+        $tracked += $code['tracked'] && in_array($code['type'], HONEILL_QR_TRACKABLE, true) ? 1 : 0;
+        $logos += $code['logo'] > 0 ? 1 : 0;
+    }
+    return $counts + array('tracked' => $tracked, 'with_logo' => $logos);
+}
+
+add_filter('honeill_qr_telemetry_metrics', 'honeill_qr_telemetry_metrics');
+/**
+ * The feature counts sent with usage statistics, only when the site agreed to share them.
+ *
+ * @param array<string,mixed> $metrics
+ * @return array<string,mixed>
+ */
+function honeill_qr_telemetry_metrics($metrics) {
+    global $wpdb;
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- once a week, and only with the site's yes to feature counts
+    $rows = $wpdb->get_results($wpdb->prepare(
+        "SELECT p.ID, MAX(CASE WHEN m.meta_key = '_honeill_qr_type' THEN m.meta_value END) AS type, MAX(CASE WHEN m.meta_key = '_honeill_qr_tracked' THEN m.meta_value END) AS tracked, MAX(CASE WHEN m.meta_key = '_honeill_qr_style' THEN m.meta_value END) AS style FROM %i p LEFT JOIN %i m ON m.post_id = p.ID AND m.meta_key IN ('_honeill_qr_type', '_honeill_qr_tracked', '_honeill_qr_style') WHERE p.post_type = 'honeill_qr' AND p.post_status NOT IN ('trash', 'auto-draft') GROUP BY p.ID",
+        $wpdb->posts,
+        $wpdb->postmeta
+    ));
+    $codes = array();
+    foreach ((array) $rows as $row) {
+        $style = maybe_unserialize((string) $row->style);
+        $codes[] = array('type' => (string) $row->type ?: 'url', 'tracked' => (bool) $row->tracked, 'logo' => is_array($style) ? (int) ($style['logo'] ?? 0) : 0);
+    }
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- as above
+    $scans = (int) $wpdb->get_var($wpdb->prepare('SELECT COALESCE(SUM(scans), 0) FROM %i WHERE day >= %s', honeill_qr_scans_table(), wp_date('Y-m-d', time() - 6 * DAY_IN_SECONDS)));
+    return array_merge((array) $metrics, honeill_qr_feature_counts($codes), array(
+        'scans_7d' => $scans,
+        'ga4' => honeill_qr_settings()['ga4'],
+    ));
+}
