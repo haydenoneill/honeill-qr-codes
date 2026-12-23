@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
 final class Honeill_QR_Telemetry
 {
     const ENDPOINT = 'https://plugin-telemetry.haydenoneill.co.uk/api/v1/';
-    const PRIVACY_URL = 'https://plugin-telemetry.haydenoneill.co.uk/privacy';
+    const PRIVACY_URL = 'https://plugin-telemetry.haydenoneill.co.uk/privacy?utm_source=' . self::SLUG . '&utm_medium=plugin&utm_campaign=usage-statistics';
     const SLUG = 'honeill-qr-codes';
     const OPTION = 'honeill_qr_telemetry';        // '' = not asked yet, 'yes', 'no'
     const OPTION_ID = 'honeill_qr_install_id';    // random UUID, created on opt-in

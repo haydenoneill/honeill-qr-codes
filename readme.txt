@@ -54,6 +54,8 @@ Every code has a text description for screen readers, and can show what it conta
 
 A café prints a "Scan for our menu" poster. The code is saved under Tools → Honeill QR Codes with scan counting on, so it opens `yourcafe.com/qr/menu`. In the summer the owner points the same code at the new menu without reprinting anything, and the dashboard shows how many people scanned it each day.
 
+**Disclaimer:** This plugin is free software, provided as is and with no warranty, as its GPL licence says. Try it on a staging site first and keep current backups. To the extent the law allows, the author accepts no liability for any loss or damage from using it.
+
 == How to use it ==
 
 **A code on a page**
@@ -90,7 +92,8 @@ Optional usage statistics:
 * **When it connects:** once shortly after you opt in, then once a week. When you opt out or delete the plugin, it asks for your site's data to be erased, and keeps asking for up to a day if the request fails; anything not erased that way is deleted automatically after 12 months without a report.
 * **What is sent:** the plugin name and version, a random ID created for your site, your site address, WordPress/PHP/database versions, site language, whether it is a multisite, the number of users, published posts, published pages and media items, the web server type (for example Apache or nginx, without its version), the active theme's name and the PHP memory limit. Your site address can identify you or your business, so it is treated as personal data; no content, passwords or anything about your visitors is sent.
 * **Feature counts, only with a separate yes (asked as its own question after you allow usage statistics):** how many QR codes the site has and how many of each kind (link, Wi-Fi, contact card and so on), how many are tracked or have a logo, the total number of scans in the past week, and whether the Google Analytics scan event is on. Never what the codes contain or who scanned them.
-* **Privacy and terms:** https://plugin-telemetry.haydenoneill.co.uk/privacy
+* **Privacy policy:** https://plugin-telemetry.haydenoneill.co.uk/privacy?utm_source=honeill-qr-codes&utm_medium=wordpress-org&utm_campaign=usage-statistics
+* **Terms of use:** https://plugin-telemetry.haydenoneill.co.uk/terms?utm_source=honeill-qr-codes&utm_medium=wordpress-org&utm_campaign=usage-statistics
 
 == Installation ==
 
