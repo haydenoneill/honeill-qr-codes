@@ -1,6 +1,6 @@
 # Honeill QR Codes: architecture
 
-- **Stage:** Released (0.1.0) · **Last updated:** 2026-12-14
+- **Stage:** Released (0.1.0) · **Last updated:** 2026-12-23
 - **Requirements:** [requirements.md](requirements.md) · **Decisions:** [0001 library and bundling](decisions/0001-qr-library-and-bundling.md), [0002 scan redirect and tracking](decisions/0002-scan-redirect-and-tracking.md)
 - **Standard:** workspace `docs/wordpress-plugin-standard.md` (naming, layout and help: §8 and workspace ADR 0013)
 
@@ -190,7 +190,7 @@ Development builds before the first release stored their options, tables and cro
 3. makes sure the log level option exists and is autoloaded, so a log call below the current level never costs a query;
 4. records the running version in `honeill_qr_version`.
 
-Every step checks before it acts, so two requests arriving together, or a second run, change nothing. The routine and its tests are shared by all five plugins; only `honeill_qr_renamed()` differs.
+Every step checks before it acts, so two requests arriving together, or a second run, change nothing. The routine and its tests are shared by every Honeill plugin; only `honeill_qr_renamed()` differs.
 
 ## Help
 
@@ -228,7 +228,7 @@ The shared telemetry file keeps its few layout styles and its one-line dismiss s
 
 ## Open risks
 
-- **PHP 8.2 floor:** sites on PHP 7.4 to 8.1 can't use it. The other three plugins keep 7.4. Accepted in the standard; revisit if WordPress.org reviewers or users push back.
+- **PHP 8.2 floor:** sites on PHP 7.4 to 8.1 can't use it. The other Honeill plugins keep 7.4. Accepted in the standard; revisit if WordPress.org reviewers or users push back.
 - **Page caches holding the redirect:** handled with headers and `DONOTCACHEPAGE`, and verified by the Site Health self-test and the staging test with SiteGround's cache.
 - **Inflated counts:** prefetchers that aren't on the bot list, and people deliberately reloading. The counts are indicative, and the readme's FAQ says so; GA4 sessions via UTM are the better measure.
 - **Plugin review of bundled code:** the library is MIT/Apache-2.0 (GPL-compatible), prefixed, with licences kept in `vendor-prefixed/`.

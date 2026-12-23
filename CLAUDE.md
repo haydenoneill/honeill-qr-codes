@@ -1,6 +1,6 @@
 # Honeill QR Codes
 
-QR codes made on the site's own server, with optional scan counts through `/qr/<slug>` short links. One of five Honeill plugins built to the same standard (workspace `docs/wordpress-plugin-standard.md`; naming, layout and help are §8 and ADR 0013).
+QR codes made on the site's own server, with optional scan counts through `/qr/<slug>` short links. One of the Honeill plugins, all built to the same standard (workspace `docs/wordpress-plugin-standard.md`; naming, layout and help are §8 and ADR 0013).
 
 - Read first: `README.md` (Public API, never renamed or removed in a minor release), `readme.txt`, `docs/requirements.md`, `docs/architecture.md` and the ADRs in `docs/decisions/`.
 - Documents: `README.md`, `readme.txt`, the Help tab, `docs/architecture.md` and this file keep the layout every Honeill plugin uses (standard §8.3 to §8.5). Update them in the same change as the code they describe.
