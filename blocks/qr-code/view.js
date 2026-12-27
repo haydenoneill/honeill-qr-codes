@@ -2,7 +2,8 @@
 ( function () {
 	var params = new URLSearchParams( window.location.search );
 	var code = params.get( 'utm_content' );
-	if ( params.get( 'utm_medium' ) !== ( window.honeillQrMedium || 'qr' ) || ! code ) {
+	// Anyone can write the link, so only something that reads like a name is passed on: a short link name, or the editor's own utm_content.
+	if ( params.get( 'utm_medium' ) !== ( window.honeillQrMedium || 'qr' ) || ! /^[\p{L}\p{M}\p{N} ._~-]{1,64}$/u.test( code || '' ) ) {
 		return;
 	}
 	var sent = false;

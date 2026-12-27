@@ -1,3 +1,11 @@
+/* Forms with data-confirm ask first: the same in every Honeill plugin that has no dialog of its own. */
+document.addEventListener( 'submit', function ( e ) {
+	var question = e.target.getAttribute && e.target.getAttribute( 'data-confirm' );
+	if ( question && ! window.confirm( question ) ) {
+		e.preventDefault();
+	}
+} );
+
 ( function () {
 	var settings = window.honeillQrAdmin || {};
 	var type = document.getElementById( 'honeill-qr-type' );
@@ -19,6 +27,15 @@
 		type.addEventListener( 'change', show );
 		show();
 	}
+
+	// "www.example.com" is how people know an address; without this, all a browser says to it is "Please enter a URL".
+	document.querySelectorAll( '.honeill-qr-fields input[type="url"]' ).forEach( function ( field ) {
+		field.addEventListener( 'change', function () {
+			if ( field.value && ! /^[a-z][a-z0-9+.-]*:/i.test( field.value ) ) {
+				field.value = 'https://' + field.value;
+			}
+		} );
+	} );
 
 	var input = document.getElementById( 'honeill-qr-logo' );
 	var choose = document.getElementById( 'honeill-qr-logo-choose' );

@@ -85,6 +85,25 @@ function honeill_qr_usable_logo($attachment_id) {
 }
 
 /**
+ * A block's or shortcode's values as they were typed. WordPress keeps them as HTML ("&" as "&amp;"): a shortcode in a
+ * paragraph always, a block when someone without the unfiltered_html right saved it.
+ */
+function honeill_qr_typed(array $values) {
+    return array_map(static function ($value) {
+        return is_string($value) ? wp_specialchars_decode($value, ENT_QUOTES) : $value;
+    }, $values);
+}
+
+/**
+ * A logo choice in page content: an image everyone may see, or one the person looking at the page may, so the preview of
+ * a draft shows an image uploaded to it; otherwise none. Saved codes are checked when they are saved.
+ */
+function honeill_qr_content_logo($attachment_id) {
+    $attachment_id = absint($attachment_id);
+    return $attachment_id && wp_attachment_is_image($attachment_id) && is_post_publicly_viewable($attachment_id) ? $attachment_id : honeill_qr_usable_logo($attachment_id);
+}
+
+/**
  * A logo attachment, resized for embedding: a data: URI for SVGs and the raw bytes for PNGs and the scan check.
  *
  * @return array{uri: string, bytes: string}
@@ -110,6 +129,9 @@ function honeill_qr_logo(int $attachment_id) {
         return $empty;
     }
     $editor->resize(256, 256, false);
+    if (!function_exists('wp_tempnam')) {
+        require_once ABSPATH . 'wp-admin/includes/file.php'; // WordPress only loads it inside wp-admin
+    }
     $tmp = wp_tempnam('honeill-qr-logo');
     $saved = $editor->save($tmp, 'image/png');
     $bytes = is_array($saved) && !empty($saved['path']) ? (string) file_get_contents($saved['path']) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reading our own temp file
@@ -123,6 +145,17 @@ function honeill_qr_logo(int $attachment_id) {
     $encoded = base64_encode($bytes); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- embedding the logo in the SVG
     update_post_meta($attachment_id, '_honeill_qr_logo', array('version' => $version, 'bytes' => $encoded));
     return array('uri' => 'data:image/png;base64,' . $encoded, 'bytes' => $bytes);
+}
+
+/**
+ * A saved Wi-Fi code holds a password, so it only stands on the website if somebody who may edit it says so on its edit screen.
+ *
+ * @throws InvalidArgumentException When it doesn't, whoever is looking.
+ */
+function honeill_qr_check_on_site(array $code) {
+    if ($code['type'] === 'wifi' && !$code['on_site']) {
+        throw new InvalidArgumentException(__('This Wi-Fi code isn\'t shown on the website. To show it, open it under Tools → Honeill QR Codes and tick "Show on the website".', 'honeill-qr-codes')); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- plain text, escaped where shown
+    }
 }
 
 /**
@@ -144,17 +177,15 @@ function honeill_qr_figure(array $a) {
             if ($code['status'] !== 'publish') {
                 throw new InvalidArgumentException(__('The QR code it uses is not published.', 'honeill-qr-codes'));
             }
-            // A Wi-Fi code holds a password, so it only shows in content by someone allowed to edit that code.
-            $author = (int) get_post_field('post_author', get_the_ID());
-            if ($code['type'] === 'wifi' && (!$author || !user_can($author, 'edit_post', $code['id']))) {
-                throw new InvalidArgumentException(__('Only people who can edit this Wi-Fi code can show it.', 'honeill-qr-codes'));
-            }
+            honeill_qr_check_on_site($code);
             $type = $code['type'];
             $fields = $code['fields'];
             $svg = honeill_qr_code_svg($code, $label);
         } else {
             $payload = honeill_qr_payload($type, $fields, is_array($a['utm'] ?? null) ? $a['utm'] : array());
-            $svg = honeill_qr_render_svg($payload, is_array($a['style'] ?? null) ? $a['style'] : array(), $label !== '' ? $label : honeill_qr_default_label($type, $fields));
+            $style = is_array($a['style'] ?? null) ? $a['style'] : array();
+            $style['logo'] = honeill_qr_content_logo($style['logo'] ?? 0);
+            $svg = honeill_qr_render_svg($payload, $style, $label !== '' ? $label : honeill_qr_default_label($type, $fields));
         }
     } catch (Throwable $e) {
         honeill_qr_log_once('warning', 'render_failed', 'A QR code on a page couldn\'t be made.', array('type' => $type, 'reason' => $e->getMessage(), 'post' => get_the_ID()));
@@ -174,6 +205,10 @@ function honeill_qr_figure(array $a) {
             $href = honeill_qr_caption_link($type, $fields, $caption);
             $text = in_array($type, array('page', 'url'), true) ? preg_replace('#^https?://#', '', $caption) : $caption;
             $inner = $href !== '' ? '<a href="' . esc_url($href) . '">' . esc_html($text) . '</a>' : esc_html($caption);
+            if ($type === 'wifi') {
+                // People type these by hand, so they go out as numbers: WordPress would turn "--" into a dash and "&amp;" into "&", and correct the spelling of its own name.
+                $inner = mb_encode_numericentity($caption, array(0, 0x10ffff, 0, 0x1fffff), 'UTF-8');
+            }
             $html .= '<figcaption>' . $inner . '</figcaption>';
         }
     }
@@ -204,6 +239,10 @@ function honeill_qr_register_block() {
 
 /** @param array<string,mixed> $attributes */
 function honeill_qr_render_block($attributes) {
+    $attributes = honeill_qr_typed($attributes);
+    foreach (array('fields', 'utm') as $key) {
+        $attributes[$key] = honeill_qr_typed((array) ($attributes[$key] ?? array()));
+    }
     $html = honeill_qr_figure($attributes);
     return $html === '' ? '' : str_replace('<figure class="honeill-qr"', '<figure ' . get_block_wrapper_attributes(array('class' => 'honeill-qr')), $html);
 }
@@ -213,7 +252,8 @@ function honeill_qr_render_block($attributes) {
  * Any attribute that isn't a style key or option is passed to the content type as a field.
  */
 function honeill_qr_shortcode($atts) {
-    $atts = is_array($atts) ? array_map('strval', $atts) : array();
+    // A line break in a value has become a <br /> by now.
+    $atts = is_array($atts) ? honeill_qr_typed(preg_replace('#<br ?/?>\n?#', "\n", array_map('strval', $atts))) : array();
     wp_enqueue_style('honeill-qr-block');
     $style = array_intersect_key($atts, Honeill_QR_Renderer::DEFAULTS);
     $utm = array();

@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
 class Honeill_QR_CLI
 {
     /**
-     * Makes a QR code.
+     * Make a QR code.
      *
      * ## OPTIONS
      *
@@ -30,6 +30,9 @@ class Honeill_QR_CLI
      * : svg or png.
      * ---
      * default: svg
+     * options:
+     *   - svg
+     *   - png
      * ---
      *
      * [--size=<cm>]
@@ -81,7 +84,7 @@ class Honeill_QR_CLI
     }
 
     /**
-     * Shows scan counts for every tracked code, or daily counts for one.
+     * Show scan counts for every tracked code, or daily counts for one.
      *
      * ## OPTIONS
      *
@@ -127,23 +130,25 @@ class Honeill_QR_CLI
     }
 
     /**
-     * Shows the plugin's recent log entries, or clears them.
+     * Show the plugin's diagnostics, or empty them.
      *
      * ## OPTIONS
      *
      * [<action>]
-     * : "clear" empties the log.
+     * : "clear" empties the diagnostics.
      *
-     * @param array<int,string> $args
+     * [--limit=<limit>]
+     * : How many entries. Default 50.
+     *
+     * [--format=<format>]
+     * : table, json or csv. Default table.
+     *
+     * @param array<int,string>    $args
+     * @param array<string,string> $assoc
      */
-    public function diagnostics($args)
+    public function diagnostics($args, $assoc)
     {
-        if (($args[0] ?? '') === 'clear') {
-            Honeill_QR_Logger::clear();
-            WP_CLI::success('Log cleared.');
-            return;
-        }
-        WP_CLI::line(Honeill_QR_Logger::export());
+        Honeill_QR_Logger::cli($args, $assoc);
     }
 }
 

@@ -30,7 +30,7 @@ function honeill_qr_column($column, $post_id) {
             echo esc_html(Honeill_QR_Payload::types()[$code['type']] ?? $code['type']);
             break;
         case 'honeill_qr_link':
-            echo $code['tracked'] && $code['slug'] !== '' ? '<code>/qr/' . esc_html($code['slug']) . '</code>' : '<span aria-hidden="true">—</span><span class="screen-reader-text">' . esc_html__('Not tracked', 'honeill-qr-codes') . '</span>';
+            echo $code['tracked'] && $code['slug'] !== '' ? '<code>' . esc_html(str_replace(home_url(), '', honeill_qr_short_url($code['slug']))) . '</code>' : '<span aria-hidden="true">—</span><span class="screen-reader-text">' . esc_html__('Not tracked', 'honeill-qr-codes') . '</span>';
             break;
         case 'honeill_qr_30':
             echo esc_html(number_format_i18n($totals['last_30']));

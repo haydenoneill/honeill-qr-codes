@@ -72,6 +72,20 @@
 		return out;
 	}
 
+	// Kept as HTML, the way WordPress filters a block's settings when someone without unfiltered_html saves them: "&" would
+	// come back as "&amp;" and a password would end at a "<". includes/block.php reads them the same way.
+	function toHtml( value ) {
+		return typeof value === 'string' ? value.replace( /&/g, '&amp;' ).replace( /</g, '&lt;' ).replace( />/g, '&gt;' ) : value;
+	}
+	function typed( values ) {
+		var out = {};
+		Object.keys( values || {} ).forEach( function ( k ) {
+			var value = values[ k ];
+			out[ k ] = typeof value === 'string' ? value.replace( /&lt;/g, '<' ).replace( /&gt;/g, '>' ).replace( /&quot;/g, '"' ).replace( /&#0?39;/g, '\'' ).replace( /&(amp|#0?38);/g, '&' ) : value;
+		} );
+		return out;
+	}
+
 	function fieldControl( def, value, onChange ) {
 		var key = def[ 0 ], label = def[ 1 ], kind = def[ 2 ];
 		var common = { key: key, label: label, value: value === undefined ? '' : value, onChange: onChange, __nextHasNoMarginBottom: true, __next40pxDefaultSize: true };
@@ -133,10 +147,11 @@
 	blocks.registerBlockType( 'honeill-qr-codes/qr-code', {
 		edit: function ( props ) {
 			var a = props.attributes;
-			var fields = a.fields || {};
+			var fields = typed( a.fields );
 			var style = merge( STYLE_DEFAULTS, a.style );
-			var utm = a.utm || {};
-			var preview = useState( { svg: '', errors: [], warnings: [], loading: true } );
+			var utm = typed( a.utm );
+			var label = typed( { label: a.label } ).label;
+			var preview = useState( { svg: '', print: '', errors: [], warnings: [], loading: true } );
 			var downloadNotice = useState( '' );
 			var saved = useState( null );
 			var trackNotice = useState( '' );
@@ -177,13 +192,13 @@
 			}, [] );
 
 			function setField( key ) {
-				return function ( value ) { props.setAttributes( { fields: merge( fields, ( function () { var o = {}; o[ key ] = value; return o; } )() ) } ); };
+				return function ( value ) { var o = {}; o[ key ] = toHtml( value ); props.setAttributes( { fields: merge( a.fields, o ) } ); };
 			}
 			function setStyle( key ) {
 				return function ( value ) { var o = {}; o[ key ] = value; props.setAttributes( { style: merge( a.style, o ) } ); };
 			}
 			function setUtm( key ) {
-				return function ( value ) { var o = {}; o[ key ] = value; props.setAttributes( { utm: merge( utm, o ) } ); };
+				return function ( value ) { var o = {}; o[ key ] = toHtml( value ); props.setAttributes( { utm: merge( a.utm, o ) } ); };
 			}
 
 			var request = {
@@ -191,7 +206,7 @@
 				fields: a.type === 'page' ? merge( fields, { url: permalink || '' } ) : fields,
 				style: a.style || {},
 				utm: utm,
-				label: a.label,
+				label: label,
 				codeId: a.codeId || 0,
 			};
 			var requestKey = JSON.stringify( request );
@@ -201,7 +216,7 @@
 				var timer = setTimeout( function () {
 					apiFetch( { path: '/honeill-qr-codes/v1/preview', method: 'POST', data: request } ).then( function ( res ) {
 						if ( ! cancelled ) {
-							preview[ 1 ]( { svg: res.svg || '', errors: res.errors || [], warnings: res.warnings || [], loading: false } );
+							preview[ 1 ]( { svg: res.svg || '', print: res.print || '', errors: res.errors || [], warnings: res.warnings || [], loading: false } );
 						}
 					} ).catch( function ( err ) {
 						if ( ! cancelled ) {
@@ -214,7 +229,7 @@
 
 			var p = preview[ 0 ];
 			// A freshly added block has nothing filled in yet: show the placeholder, not an error.
-			var untouched = a.type !== 'page' && Object.keys( fields ).every( function ( k ) { return ! fields[ k ]; } );
+			var untouched = ! a.codeId && a.type !== 'page' && Object.keys( fields ).every( function ( k ) { return ! fields[ k ]; } );
 			var notices = untouched ? [] : p.errors.map( function ( m, i ) {
 				return el( components.Notice, { key: 'e' + i, status: 'error', isDismissible: false }, m );
 			} ).concat( p.warnings.map( function ( m, i ) {
@@ -303,8 +318,8 @@
 					el( components.TextControl, {
 						label: __( 'Description for screen readers', 'honeill-qr-codes' ),
 						help: __( 'Leave empty to describe it automatically, e.g. "QR code: example.com".', 'honeill-qr-codes' ),
-						value: a.label,
-						onChange: function ( v ) { props.setAttributes( { label: v } ); },
+						value: label,
+						onChange: function ( v ) { props.setAttributes( { label: toHtml( v ) } ); },
 						__nextHasNoMarginBottom: true,
 						__next40pxDefaultSize: true,
 					} )
@@ -342,6 +357,7 @@
 							return el( components.Button, { key: cm, variant: 'secondary', disabled: p.errors.length > 0, onClick: function () { download( request, 'png', cm, downloadNotice[ 1 ] ); } }, 'PNG ' + cm + ' cm' );
 						} )
 					),
+					p.print ? el( components.Notice, { status: 'warning', isDismissible: false }, p.print ) : null,
 					downloadNotice[ 0 ] ? el( components.Notice, { status: 'error', isDismissible: false }, downloadNotice[ 0 ] ) : null
 				)
 			);

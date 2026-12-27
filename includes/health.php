@@ -31,6 +31,7 @@ function honeill_qr_health_route() {
 }
 
 function honeill_qr_health_links() {
+    $diagnostics = add_query_arg('tab', 'diagnostics', honeill_qr_settings_url());
     $result = array(
         'label' => __('QR code short links work', 'honeill-qr-codes'),
         'status' => 'good',
@@ -47,7 +48,7 @@ function honeill_qr_health_links() {
     }
     if ((string) get_option('permalink_structure') === '') {
         $result['description'] = '<p>' . esc_html__('This site uses plain permalinks, so short links use the ?honeill_qr= form instead of /qr/. They work, and keep working if you switch Settings → Permalinks to another setting later. Codes printed with /qr/ links need a setting other than Plain.', 'honeill-qr-codes') . '</p>';
-        return $result;
+        return Honeill_QR_Logger::health($result, $diagnostics);
     }
     $rules = (array) get_option('rewrite_rules', array());
     if ($rules && !isset($rules['^qr/([a-z0-9-]{3,64})/?$'])) {
@@ -59,16 +60,19 @@ function honeill_qr_health_links() {
             break;
         }
     }
-    $test = wp_remote_get(home_url('/qr/honeill-health-check-' . wp_rand(1000, 9999) . '/'), array('timeout' => 5, 'redirection' => 0, 'sslverify' => apply_filters('https_local_ssl_verify', false))); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's own filter, as core's loopback checks use
-    if (!is_wp_error($test) && (int) wp_remote_retrieve_response_code($test) === 200) {
+    $test = wp_remote_get(honeill_qr_short_url('honeill-health-check-' . wp_rand(1000, 9999)), array('timeout' => 5, 'redirection' => 0, 'sslverify' => apply_filters('https_local_ssl_verify', false))); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's own filter, as core's loopback checks use
+    $answer = is_wp_error($test) ? 0 : (int) wp_remote_retrieve_response_code($test);
+    if ($answer === 200) {
         $problems[] = __('A short link that doesn\'t exist returned a normal page instead of "not found". A page cache may be serving /qr/ links: exclude /qr/ from caching.', 'honeill-qr-codes');
+    } elseif ($answer === 404 && !wp_remote_retrieve_header($test, 'x-honeill-qr')) {
+        $problems[] = __('Short links don\'t reach WordPress, so codes that count scans don\'t open. Ask your host whether the server rewrites addresses ("mod_rewrite"), or choose another structure under Settings → Permalinks.', 'honeill-qr-codes');
     }
 
     if ($problems) {
         $result['status'] = 'recommended';
         $result['label'] = __('QR code short links may not work properly', 'honeill-qr-codes');
         $result['description'] = '<ul class="ul-disc"><li>' . implode('</li><li>', array_map('esc_html', $problems)) . '</li></ul>';
-        $result['actions'] = '<a href="' . esc_url(add_query_arg('tab', 'diagnostics', honeill_qr_settings_url())) . '">' . esc_html__('Open Diagnostics', 'honeill-qr-codes') . '</a>';
+        $result['actions'] = '<p><a href="' . esc_url($diagnostics) . '">' . esc_html__('Open Diagnostics', 'honeill-qr-codes') . '</a></p>';
     }
-    return $result;
+    return Honeill_QR_Logger::health($result, $diagnostics);
 }
