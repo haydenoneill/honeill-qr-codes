@@ -1,7 +1,7 @@
 <?php
 /**
  * REST routes for the block: a live preview with the scannability check, and downloads.
- * Editors only; nothing here is public.
+ * Only for people who can edit posts; nothing here is public.
  */
 
 if (!defined('ABSPATH')) {
@@ -71,6 +71,10 @@ function honeill_qr_rest_input(WP_REST_Request $request) {
         throw new InvalidArgumentException(__('Save the page first: "This page" uses its address.', 'honeill-qr-codes')); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- plain text, sent as JSON and escaped where shown
     }
     $payload = honeill_qr_payload($type, $fields, array_map('strval', array_filter((array) $request['utm'], 'is_scalar')));
+    $mistake = Honeill_QR_Payload::mistake($type, $fields);
+    if ($mistake !== '') {
+        throw new InvalidArgumentException($mistake); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- as above
+    }
     $style = Honeill_QR_Renderer::normalise(honeill_qr_request_style($request));
     $label = trim((string) $request['label']);
     return array($payload, $style, $label !== '' ? $label : honeill_qr_default_label($type, $fields));
@@ -80,6 +84,7 @@ function honeill_qr_rest_preview(WP_REST_Request $request) {
     $code = $request['codeId'] ? honeill_qr_code((int) $request['codeId']) : null;
     if ($code && current_user_can('edit_post', $code['id'])) {
         try {
+            honeill_qr_check_on_site($code);
             return array('svg' => honeill_qr_code_svg($code, trim((string) $request['label'])), 'errors' => array(), 'warnings' => array());
         } catch (Throwable $e) {
             return array('svg' => '', 'errors' => array($e->getMessage()), 'warnings' => array());
@@ -96,11 +101,13 @@ function honeill_qr_rest_preview(WP_REST_Request $request) {
         $check['warnings'][] = __('The logo couldn\'t be used. Choose a PNG, JPEG, WebP or GIF image.', 'honeill-qr-codes');
     }
     $svg = '';
+    $print = '';
     try {
         $svg = Honeill_QR_Renderer::svg($payload, $style, $label, $logo['uri']);
+        $print = Honeill_QR_Renderer::print_warning($payload, $style);
     } catch (InvalidArgumentException $e) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- already reported by the check.
     }
-    return array('svg' => $svg) + $check;
+    return array('svg' => $svg, 'print' => $print) + $check;
 }
 
 function honeill_qr_rest_download(WP_REST_Request $request) {
@@ -163,11 +170,11 @@ function honeill_qr_rest_create_code(WP_REST_Request $request) {
         return $id;
     }
     update_post_meta($id, '_honeill_qr_type', $type);
-    update_post_meta($id, '_honeill_qr_fields', $fields);
+    update_post_meta($id, '_honeill_qr_fields', wp_slash($fields)); // unslashed again on the way in
     update_post_meta($id, '_honeill_qr_style', $code['style']);
     update_post_meta($id, '_honeill_qr_tracked', 1);
     update_post_meta($id, '_honeill_qr_slug', $slug);
-    update_post_meta($id, '_honeill_qr_utm', $utm);
+    update_post_meta($id, '_honeill_qr_utm', wp_slash($utm));
     wp_cache_delete('slug_' . $slug, 'honeill_qr');
     return honeill_qr_rest_get_code(new WP_REST_Request('GET', '/honeill-qr-codes/v1/codes/' . $id), $id);
 }

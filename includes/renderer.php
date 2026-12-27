@@ -218,13 +218,11 @@ final class Honeill_QR_Renderer
                 $dh = (int) round($lh * $scale);
                 imagealphablending($img, true);
                 imagecopyresampled($img, $logo, (int) round(($px - $dw) / 2), (int) round(($px - $dh) / 2), 0, 0, $dw, $dh, $lw, $lh);
-                imagedestroy($logo);
             }
         }
 
         ob_start();
         imagepng($img, null, 6);
-        imagedestroy($img);
         return (string) ob_get_clean();
     }
 
@@ -232,6 +230,29 @@ final class Honeill_QR_Renderer
     public static function print_px(float $cm): int
     {
         return (int) round($cm / 2.54 * 300);
+    }
+
+    /** Why the code is hard to scan at the largest download size that is too small for it, or ''. */
+    public static function print_warning(string $payload, array $style): string
+    {
+        $style = self::normalise($style);
+        $modules = self::matrix($payload, $style)->getSize() + 2 * $style['quiet'];
+        $small = array_filter(self::PRINT_SIZES, static function ($cm) use ($modules) {
+            return self::dots_too_small($modules, $cm);
+        });
+        return $small ? self::too_small((float) max($small)) : '';
+    }
+
+    /** Below half a millimetre a dot, a phone struggles. */
+    private static function dots_too_small(int $modules, float $cm): bool
+    {
+        return $cm * 10 / $modules < 0.5;
+    }
+
+    private static function too_small(float $cm): string
+    {
+        /* translators: %s: size in centimetres. */
+        return sprintf(__('At %s cm the dots are very small for this much content. Print it bigger, or put less in the code: a link gets shorter when its scans are counted.', 'honeill-qr-codes'), number_format_i18n($cm, 1));
     }
 
     /**
@@ -269,25 +290,28 @@ final class Honeill_QR_Renderer
         if ($style['logo'] && $style['logo_size'] > 20) {
             $warnings[] = __('The logo covers a lot of the code. If it won\'t scan, make the logo smaller.', 'honeill-qr-codes');
         }
-        if ($print_cm > 0) {
-            $mm = $print_cm * 10 / ($matrix->getSize() + 2 * $style['quiet']);
-            if ($mm < 0.5) {
-                /* translators: %s: size in centimetres. */
-                $warnings[] = sprintf(__('At %s cm the dots are very small for this much content. Print it bigger, or use a short link so the code is simpler.', 'honeill-qr-codes'), number_format_i18n($print_cm, 1));
-            }
+        if ($print_cm > 0 && self::dots_too_small($matrix->getSize() + 2 * $style['quiet'], $print_cm)) {
+            $warnings[] = self::too_small($print_cm);
         }
 
         if (function_exists('imagecreatetruecolor')) {
-            try {
-                // The test reader only reads dark-on-light, so an inverted code is checked with its colours swapped.
-                $test = self::luminance($style['fg']) > self::luminance($style['bg']) ? array_merge($style, array('fg' => $style['bg'], 'bg' => $style['fg'], 'gradient' => '')) : $style;
-                $png = self::png($payload, $test, ($matrix->getSize() + 2 * $style['quiet']) * 8, $logo_bytes);
-                $result = (string) (new QRCode())->readFromBlob($png);
-                if ($result !== $payload) {
-                    $errors[] = __('A test scan read something different from what the code should contain. Try fewer style changes or a smaller logo.', 'honeill-qr-codes');
+            // The test reader only reads dark-on-light, so an inverted code is checked with its colours swapped.
+            $test = self::luminance($style['fg']) > self::luminance($style['bg']) ? array_merge($style, array('fg' => $style['bg'], 'bg' => $style['fg'], 'gradient' => '')) : $style;
+            $problem = '';
+            // At any one size it misses about one good code in a hundred, so what it can't read it sees again, smaller.
+            foreach (array(8, 3, 2) as $dot) {
+                try {
+                    $png = self::png($payload, $test, ($matrix->getSize() + 2 * $style['quiet']) * $dot, $logo_bytes);
+                    $problem = (string) (new QRCode())->readFromBlob($png) === $payload ? '' : __('A test scan read something different from what the code should contain. Try fewer style changes or a smaller logo.', 'honeill-qr-codes');
+                } catch (Throwable $e) {
+                    $problem = __('A test scan couldn\'t read the code. Try more contrast, a smaller logo, or square dots.', 'honeill-qr-codes');
                 }
-            } catch (Throwable $e) {
-                $errors[] = __('A test scan couldn\'t read the code. Try more contrast, a smaller logo, or square dots.', 'honeill-qr-codes');
+                if ($problem === '') {
+                    break;
+                }
+            }
+            if ($problem !== '') {
+                $errors[] = $problem;
             }
         }
 

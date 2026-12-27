@@ -81,7 +81,7 @@ final class Honeill_QR_Payload
                     if ($s($key) === '') {
                         continue;
                     }
-                    $value = $key === 'address' ? ';;' . self::vcard_escape($s($key)) . ';;;;' : self::vcard_escape($s($key));
+                    $value = $key === 'address' ? ';;' . self::vcard_escape($s($key)) . ';;;;' : self::vcard_escape($key === 'phone' ? self::without_zero($s($key)) : $s($key));
                     $lines[] = $prop . ':' . $value;
                 }
                 $lines[] = 'END:VCARD';
@@ -140,6 +140,24 @@ final class Honeill_QR_Payload
         }
 
         throw new InvalidArgumentException(__('Unknown content type.', 'honeill-qr-codes'));
+    }
+
+    /**
+     * What to correct although a code can be made of it: a number that would be dialled wrongly, an event that ends
+     * before it starts. Asked while a code is being made; one that exists, and may be printed, keeps working.
+     */
+    public static function mistake(string $type, array $f): string
+    {
+        $s = static function (string $key) use ($f): string {
+            return isset($f[$key]) && is_scalar($f[$key]) ? trim((string) $f[$key]) : '';
+        };
+        if (in_array($type, array('phone', 'sms'), true) && !self::is_one_number($s('number'))) {
+            return __('Enter one phone number, in digits: no letters, extension or second number.', 'honeill-qr-codes');
+        }
+        if ($type === 'event' && $s('end') !== '' && self::local_time($s('end')) <= self::local_time($s('start'))) {
+            return __('The event has to end after it starts. Check the two dates.', 'honeill-qr-codes');
+        }
+        return '';
     }
 
     /** http(s) only: a QR code must never point at javascript:, data: or a local file. */
@@ -207,7 +225,7 @@ final class Honeill_QR_Payload
             case 'map':
                 return $s('label') !== '' ? $s('label') : $s('lat') . ', ' . $s('lng');
             case 'event':
-                return $s('title');
+                return implode(' · ', array_filter(array($s('title'), str_replace('T', ' ', $s('start')), $s('location'))));
         }
         return '';
     }
@@ -241,9 +259,24 @@ final class Honeill_QR_Payload
         return self::vcard_escape($value);
     }
 
+    /** "+44 (0)20 …": the 0 in brackets is only for calls without the country code. */
+    private static function without_zero(string $value): string
+    {
+        return (string) preg_replace('/^(\D*(?:\+|00)[^()]*)\(0\) */', '$1', $value);
+    }
+
+    /** Digits, and of one number: "030/901820" is an area code and a number, "0191 498 0000/1" is two numbers. */
+    private static function is_one_number(string $value): bool
+    {
+        $bare = (string) preg_replace('/[^\d+\/]/', '', self::without_zero($value));
+        return !preg_match('/[\p{L}*#,;＋]/u', $value)
+            && strlen((string) preg_replace('/\D/', '', $bare)) <= 17 // the longest there is: 00 and fifteen digits
+            && (strpos($bare, '/') === false || preg_match('#^(\+\d{2,8}|0\d{1,5}|00\d{3,9})/[1-9]\d{3,}$#', $bare));
+    }
+
     private static function number(string $value): string
     {
-        $number = (string) preg_replace('/[^\d+]/', '', $value);
+        $number = (string) preg_replace('/[^\d+]/', '', self::without_zero($value));
         if (strlen(ltrim($number, '+')) < 3) {
             throw new InvalidArgumentException(__('Enter a phone number.', 'honeill-qr-codes'));
         }

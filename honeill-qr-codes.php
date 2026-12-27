@@ -12,9 +12,12 @@
  *
  * Bundles chillerlan/php-qrcode (MIT / Apache-2.0), prefixed under Honeill\QrCodes\Vendor.
  *
- * Honeill QR Codes is free software: you can redistribute it and/or modify it under the terms of the
- * GNU General Public License as published by the Free Software Foundation, either version 2 of the
- * License, or (at your option) any later version.
+ * Honeill QR Codes is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by the Free
+ * Software Foundation, either version 2 of the License, or (at your option) any
+ * later version. It is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+ * A PARTICULAR PURPOSE. See the GNU General Public License for more details.
  */
 
 if (!defined('ABSPATH')) {
@@ -34,9 +37,12 @@ Honeill_QR_Telemetry::boot(__FILE__, HONEILL_QR_VERSION, array('tools_page_honei
     return __('how many QR codes the site has and of which kinds (link, Wi-Fi, contact card and so on), how many are tracked or have a logo, the total number of scans in the past week, and whether the Google Analytics scan event is on (never what the codes contain or who scanned them)', 'honeill-qr-codes');
 });
 
-/** mbstring is the one extension the QR library can't work without; GD only adds PNGs and the decode check. */
+/**
+ * The bundled QR library needs PHP 8.2 (its autoloader stops the whole request on anything older) and can't
+ * work without mbstring; GD only adds PNGs and the decode check.
+ */
 function honeill_qr_ready() {
-    return extension_loaded('mbstring');
+    return PHP_VERSION_ID >= 80200 && extension_loaded('mbstring');
 }
 
 add_action('plugins_loaded', 'honeill_qr_boot');
@@ -68,7 +74,10 @@ function honeill_qr_requires_notice() {
     if (!$screen || !in_array($screen->id, array('plugins', 'plugins-network'), true) || !current_user_can('activate_plugins')) {
         return;
     }
-    echo '<div class="notice notice-error"><p>' . esc_html__('Honeill QR Codes needs the PHP mbstring extension, which this server does not have. Ask your host to enable it (most hosts have a "PHP extensions" setting for this); the plugin does nothing until then.', 'honeill-qr-codes') . '</p></div>';
+    $message = PHP_VERSION_ID < 80200
+        ? __('Honeill QR Codes needs PHP 8.2 or later, and this server runs an older version. Ask your host to move the site to a newer PHP; the plugin does nothing until then.', 'honeill-qr-codes')
+        : __('Honeill QR Codes needs the PHP mbstring extension, which this server does not have. Ask your host to enable it (most hosts have a "PHP extensions" setting for this); the plugin does nothing until then.', 'honeill-qr-codes');
+    echo '<div class="notice notice-error"><p>' . esc_html($message) . '</p></div>';
 }
 
 register_activation_hook(__FILE__, 'honeill_qr_activate');

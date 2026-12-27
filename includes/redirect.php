@@ -95,6 +95,8 @@ function honeill_qr_find_slug(string $slug) {
         'post_status' => 'publish',
         'fields' => 'ids',
         'numberposts' => 1,
+        'orderby' => 'ID', // a copy of a code has its name too: the first one is the one that was printed
+        'order' => 'ASC',
         'no_found_rows' => true,
         'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- cached, and only on /qr/ requests
             array('key' => '_honeill_qr_slug', 'value' => $slug),
@@ -104,6 +106,13 @@ function honeill_qr_find_slug(string $slug) {
     $id = $ids ? (int) $ids[0] : 0;
     wp_cache_set('slug_' . $slug, $id, 'honeill_qr', HOUR_IN_SECONDS);
     return $id;
+}
+
+/** An address as a Location header holds it: what can't stand in an address is percent-encoded, and nothing is dropped. */
+function honeill_qr_location(string $url) {
+    return (string) preg_replace_callback('/[^A-Za-z0-9\-._~:\/?#\[\]@!$&\'()*+,;=%]/', static function ($m) {
+        return rawurlencode($m[0]);
+    }, $url);
 }
 
 /** Link previews and crawlers follow the link but aren't scans. The user agent is only checked, never stored. */
@@ -131,7 +140,7 @@ function honeill_qr_handle_scan(WP $wp) {
     if (empty($wp->query_vars['honeill_qr'])) {
         return;
     }
-    $slug = (string) $wp->query_vars['honeill_qr'];
+    $slug = is_string($wp->query_vars['honeill_qr']) ? $wp->query_vars['honeill_qr'] : '';
     $id = preg_match('/^[a-z0-9-]{3,64}$/', $slug) ? honeill_qr_find_slug($slug) : 0;
     $code = $id ? honeill_qr_code($id) : null;
     if ($code && ($code['status'] !== 'publish' || !$code['tracked'])) {
@@ -151,6 +160,9 @@ function honeill_qr_handle_scan(WP $wp) {
             set_transient('honeill_qr_unknown_logged', 1, 10 * MINUTE_IN_SECONDS);
             Honeill_QR_Logger::info('unknown_slug', 'Someone opened a QR short link that doesn\'t exist.', array('slug' => $slug));
         }
+        if (strpos($slug, 'honeill-health-check-') === 0) {
+            header('X-Honeill-QR: 1'); // tells Site Health that the short link reached the plugin
+        }
         $wp->query_vars = array('error' => '404');
         return;
     }
@@ -160,8 +172,8 @@ function honeill_qr_handle_scan(WP $wp) {
     $count = $method !== 'HEAD' && !honeill_qr_is_bot($agent);
     if ((bool) apply_filters('honeill_qr_count_scan', $count, $id)) {
         honeill_qr_count_scan($id);
+        do_action('honeill_qr_scanned', $id, $slug);
     }
-    do_action('honeill_qr_scanned', $id, $slug);
 
     if (!defined('DONOTCACHEPAGE')) {
         define('DONOTCACHEPAGE', true); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- the constant caching plugins look for
@@ -169,8 +181,17 @@ function honeill_qr_handle_scan(WP $wp) {
     nocache_headers();
     header('Cache-Control: no-store, max-age=0');
     header('X-Robots-Tag: noindex');
-    // A saved, editor-set destination may be off-site on purpose, so wp_redirect, not wp_safe_redirect.
-    wp_redirect($destination, 302, 'Honeill QR Codes'); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- see above
+    // wp_redirect() drops characters it doesn't expect (', $, |) and every encoded line break, which changes where people end up,
+    // so the address it was left with by other plugins is sent once more, whole.
+    $to = '';
+    add_filter('wp_redirect', static function ($location) use (&$to) {
+        $to = (string) $location;
+        return $location;
+    }, PHP_INT_MAX);
+    // A destination saved by someone who can publish posts may be off-site on purpose, so wp_redirect, not wp_safe_redirect.
+    if (wp_redirect($destination, 302, 'Honeill QR Codes')) { // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- see above
+        header('Location: ' . honeill_qr_location($to));
+    }
     exit;
 }
 

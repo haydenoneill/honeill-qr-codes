@@ -33,7 +33,7 @@ Make QR codes for posters, menus, business cards, table talkers and events witho
 
 **Checked before you print**
 
-Every code is test-scanned as you edit it (when the server has the GD image library, which almost all do). You're warned straight away if the colours are too close, the logo is too big, or the code would be too dense at the size you're printing, so a poster never goes out with a code that won't scan.
+Every code is test-scanned as you edit it (when the server has the GD image library, which almost all do). You're warned straight away if the colours are too close, the logo is too big, or the code would be too dense at the size you're printing, so you find out before the poster goes to print.
 
 **Count your scans (optional)**
 
@@ -48,13 +48,15 @@ Counting stores one number per code per day: no IP addresses, cookies or anythin
 
 **Accessible**
 
-Every code has a text description for screen readers, and can show what it contains underneath (a link people can click, for example), so the code is never the only way to reach the content. A Wi-Fi password is only shown if you choose to.
+Every code has a text description for screen readers, and can show what it contains underneath (a link people can click, for example), so people who can't scan it aren't left out. A Wi-Fi password is only shown if you choose to.
 
 **An example**
 
 A café prints a "Scan for our menu" poster. The code is saved under Tools → Honeill QR Codes with scan counting on, so it opens `yourcafe.com/qr/menu`. In the summer the owner points the same code at the new menu without reprinting anything, and the dashboard shows how many people scanned it each day.
 
 **Disclaimer:** This plugin is free software, provided as is and with no warranty, as its GPL licence says. Try it on a staging site first and keep current backups. To the extent the law allows, the author accepts no liability for any loss or damage from using it.
+
+QR Code is a registered trademark of DENSO WAVE INCORPORATED.
 
 == How to use it ==
 
@@ -87,10 +89,10 @@ If you turn on the Google Analytics scan event, the plugin only adds the event t
 
 Optional usage statistics:
 
-* **Service:** Honeill plugin usage statistics (`https://plugin-telemetry.haydenoneill.co.uk/api/v1/report` and `/api/v1/forget`), run by the plugin's author.
-* **Only if you opt in.** Nothing is sent until an administrator clicks "Allow" on the one-time notice on this plugin's own settings screen, or turns it on there. It is off by default and can be turned off at any time.
-* **When it connects:** once shortly after you opt in, then once a week. When you opt out or delete the plugin, it asks for your site's data to be erased, and keeps asking for up to a day if the request fails; anything not erased that way is deleted automatically after 12 months without a report.
-* **What is sent:** the plugin name and version, a random ID created for your site, your site address, WordPress/PHP/database versions, site language, whether it is a multisite, the number of users, published posts, published pages and media items, the web server type (for example Apache or nginx, without its version), the active theme's name and the PHP memory limit. Your site address can identify you or your business, so it is treated as personal data; no content, passwords or anything about your visitors is sent.
+* **Service:** Honeill plugin usage statistics (`https://plugin-telemetry.haydenoneill.co.uk/api/v1/report` and `/api/v1/forget`), run by the plugin's author, Hayden O'Neill.
+* **Only if you opt in.** Honeill QR Codes sends nothing until an administrator clicks "Allow" on the one-time notice (or turns it on in the plugin settings). It is off by default and can be turned off at any time.
+* **When it connects:** shortly after you opt in, again about an hour later, then once a week, and when you change what you share. When you opt out, it asks for what it sent about your site to be erased, and keeps asking for up to a day if the request fails; when you delete the plugin, it asks once. Anything not erased that way is deleted automatically after 12 months without a report.
+* **What is sent:** the plugin name and version, a random ID created for your site, WordPress/PHP/database versions, site language, whether it is a multisite, whether it is a test site (a staging or local copy), the number of published posts and media items, the web server type (for example Apache or nginx, without its version) and the PHP memory limit. Your site's address is not sent, and neither is any content, password or information about your users or visitors. Like every request, it comes from your server's IP address, which is not stored with the report; the company that hosts the service may keep it in its request logs.
 * **Feature counts, only with a separate yes (asked as its own question after you allow usage statistics):** how many QR codes the site has and how many of each kind (link, Wi-Fi, contact card and so on), how many are tracked or have a logo, the total number of scans in the past week, and whether the Google Analytics scan event is on. Never what the codes contain or who scanned them.
 * **Privacy policy:** https://plugin-telemetry.haydenoneill.co.uk/privacy?utm_source=honeill-qr-codes&utm_medium=wordpress-org&utm_campaign=usage-statistics
 * **Terms of use:** https://plugin-telemetry.haydenoneill.co.uk/terms?utm_source=honeill-qr-codes&utm_medium=wordpress-org&utm_campaign=usage-statistics
@@ -107,11 +109,15 @@ The plugin needs PHP 8.2 or later with the mbstring extension. PNG downloads and
 
 = Will my codes keep working if I delete the plugin? =
 
-Codes that open something directly (a link without scan counting, Wi-Fi, a contact and so on) keep working forever: everything is inside the code. Codes with scan counting open a short link on your site, so they stop working if you delete the plugin. Before deleting it, export your scans as CSV, and point any important printed codes somewhere else.
+Codes that open something directly (a link without scan counting, Wi-Fi, a contact and so on) keep working forever: everything is inside the code. Codes with scan counting open a short link on your site that only the plugin answers, so they stop working as soon as it is switched off or deleted. Changing where they go first doesn't help. If printed copies are still in use, keep the plugin, or first redirect each `/qr/` address with another plugin or your host. Export your scans as CSV before you delete it.
+
+= What happens to printed codes if my site moves to another address? =
+
+They keep the old address. Codes with scan counting work for as long as the old address sends people on to the new one, so keep the old domain and its redirects. Choosing "Plain" under Settings → Permalinks also stops codes that were printed with a `/qr/` address.
 
 = Can I change where a printed code goes? =
 
-Yes, if it counts scans: edit the code under Tools → Honeill QR Codes and change its link. The printed code opens your short link, which sends people wherever the code now points. The short link name itself is locked once the code has been scanned, so printed codes never break.
+Yes, if it counts scans: edit the code under Tools → Honeill QR Codes and change its link. The printed code opens your short link, which sends people wherever the code now points. The short link name itself is locked once the code has been scanned, so it can't be changed by accident. A code in the bin, or back to draft, doesn't open until you restore or publish it.
 
 = Why won't it let me save my code? =
 
@@ -155,7 +161,7 @@ On the Help tab under Tools → Honeill QR Codes: getting started, every setting
 
 == Bundled libraries ==
 
-* chillerlan/php-qrcode 6 (MIT / Apache-2.0), with its dependency chillerlan/php-settings-container, prefixed under `Honeill\QrCodes\Vendor` so it can't clash with other plugins. Licences are kept in `vendor-prefixed/`.
+* chillerlan/php-qrcode 6 (MIT / Apache-2.0), with its dependency chillerlan/php-settings-container, prefixed under `Honeill\QrCodes\Vendor` so it can't clash with other plugins. The tool that adds the prefix (Strauss) made the only changes to their files. Licences are kept in `vendor-prefixed/`.
 
 == Changelog ==
 
