@@ -3,7 +3,7 @@
  * The Help tab: getting started, each setting in plain English, troubleshooting, privacy, everything for
  * developers, and where to get help. The other screens stay for site owners; code samples live here.
  *
- * Shared across the Honeill plugins: everything above honeill_qr_help_sections() is the same in each copy
+ * Shared across the HONeill plugins: everything above honeill_qr_help_sections() is the same in each copy
  * apart from the prefix and text domain; honeill_qr_help_sections() is this plugin's own content.
  */
 
@@ -56,13 +56,13 @@ function honeill_qr_help_code($code) {
     return '<pre><code>' . esc_html($code) . '</code></pre>';
 }
 
-/** The usage statistics paragraph of "Privacy and your data": the same promise in every Honeill plugin. */
+/** The usage statistics paragraph of "Privacy and your data": the same promise in every HONeill plugin. */
 function honeill_qr_help_statistics() {
     return '<p>' . esc_html__('Usage statistics are off unless an administrator turns them on. When they are on, the plugin sends its author, Hayden O\'Neill, a short technical report once a week: a random ID for the site, the plugin, WordPress, PHP and database versions, language, web server type, memory limit, whether it is a multisite network or a test site, and how many posts and media items it has. Your site\'s address, its content and anything about an individual visitor are not sent. Where the plugin can also send feature counts (a few figures about how it is used), that is a separate question, and they are only sent with their own yes. Turning statistics off, or deleting the plugin, asks for what was sent to be erased.', 'honeill-qr-codes')
         . ' <a href="' . esc_url(Honeill_QR_Telemetry::PRIVACY_URL) . '" rel="noreferrer">' . esc_html__('What is sent and why', 'honeill-qr-codes') . '</a></p>';
 }
 
-/** The "Get help" section, the same in every Honeill plugin. */
+/** The "Get help" section, the same in every HONeill plugin. */
 function honeill_qr_help_support($diagnostics_url) {
     return '<p>' . esc_html__('If something isn\'t working and Troubleshooting above doesn\'t cover it:', 'honeill-qr-codes') . '</p><ol>'
         . '<li>' . sprintf(
@@ -99,7 +99,7 @@ function honeill_qr_help_sections() {
             ))
             . '<h3>' . esc_html__('A code to print, reuse or count', 'honeill-qr-codes') . '</h3>'
             . honeill_qr_help_steps(array(
-                __('Go to Tools → Honeill QR Codes and click "Add QR Code". Give it a name you\'ll recognise, such as "Summer menu poster".', 'honeill-qr-codes'),
+                __('Go to Tools → HONeill QR Codes and click "Add QR Code". Give it a name you\'ll recognise, such as "Summer menu poster".', 'honeill-qr-codes'),
                 __('Under "What the code opens", choose the type and fill in the details.', 'honeill-qr-codes'),
                 __('To count scans, tick "Count scans with a short link" in the "Scan tracking" box. Do this before you print: it changes what the code contains.', 'honeill-qr-codes'),
                 __('Click Publish. If the code wouldn\'t scan, it\'s kept as a draft and the message tells you what to change.', 'honeill-qr-codes'),
@@ -148,10 +148,10 @@ function honeill_qr_help_sections() {
             __('"Your changes weren\'t saved, so the code keeps working exactly as before"', 'honeill-qr-codes') => __('You changed a published code in a way that would stop it scanning. Nothing was changed, so printed copies are safe. Fix what the message lists and save again.', 'honeill-qr-codes'),
             __('A printed code won\'t scan', 'honeill-qr-codes') => __('It\'s usually too small, too pale, or has no clear space around it. Print it larger, keep the margin, and avoid glossy or curved surfaces. Codes holding a lot (a contact card, a long link) need more room: turning on scan counting makes them much simpler, because they then only hold your short link.', 'honeill-qr-codes'),
             __('There\'s no PNG download, or no "test scan"', 'honeill-qr-codes') => __('Both need the GD image library on your server. Ask your host to enable the PHP "gd" extension. SVG downloads work without it.', 'honeill-qr-codes'),
-            __('"Honeill QR Codes needs the PHP mbstring extension"', 'honeill-qr-codes') => __('Your server is missing a standard part of PHP. Ask your host to enable "mbstring"; the plugin starts working as soon as it\'s there.', 'honeill-qr-codes'),
+            __('"HONeill QR Codes needs the PHP mbstring extension"', 'honeill-qr-codes') => __('Your server is missing a standard part of PHP. Ask your host to enable "mbstring"; the plugin starts working as soon as it\'s there.', 'honeill-qr-codes'),
             __('The scan count looks too low or too high', 'honeill-qr-codes') => __('Counts are a guide. Link previews in WhatsApp, Slack, Facebook and similar apps, and search engines, are not counted. Someone scanning twice counts twice. If the count stays at zero, check for a page cache serving /qr/ addresses (Site Health warns about this).', 'honeill-qr-codes'),
             __('A code on a page has no logo', 'honeill-qr-codes') => __('Visitors only see a logo if everyone may see the image. One that was uploaded to a draft or private page isn\'t open to everyone yet, though you see it yourself: publish that page, or upload the image again under Media and choose that copy.', 'honeill-qr-codes'),
-            __('A Wi-Fi code doesn\'t appear on the page', 'honeill-qr-codes') => __('Open the code under Tools → Honeill QR Codes and tick "Show on the website". It\'s off to begin with, because every visitor can then read the password.', 'honeill-qr-codes'),
+            __('A Wi-Fi code doesn\'t appear on the page', 'honeill-qr-codes') => __('Open the code under Tools → HONeill QR Codes and tick "Show on the website". It\'s off to begin with, because every visitor can then read the password.', 'honeill-qr-codes'),
             __('The site is moving to another address', 'honeill-qr-codes') => __('Printed codes keep the old address. Codes with scan counting work for as long as the old address sends people on to the new one, so keep the old domain and its redirects. Choosing "Plain" under Settings → Permalinks also stops codes that were printed with a /qr/ address.', 'honeill-qr-codes'),
             __('The Google Analytics event isn\'t arriving', 'honeill-qr-codes') => __('The event is only added on your own site, for codes with scan counting on that keep the Medium from the Settings tab, and only after the visitor allows statistics if you use a consent plugin. Your tag manager also needs a trigger for the custom event "qr_scan". If a link has its own utm_content, keep it to 64 letters, numbers, spaces, full stops, hyphens or underscores.', 'honeill-qr-codes'),
         )),
@@ -161,6 +161,7 @@ function honeill_qr_help_sections() {
         'title' => __('Privacy and your data', 'honeill-qr-codes'),
         'html' => '<p>' . esc_html__('Codes are made on your own server. Nothing you put in a code is sent to another service, and codes without scan counting keep working even if the plugin is removed.', 'honeill-qr-codes') . '</p>'
             . '<p>' . esc_html__('Anyone who can write posts or pages on this site can show a published code, and see what it holds, so keep a code as a draft if its contents aren\'t for everyone. Wi-Fi codes are stricter: they stay off the website until "Show on the website" is ticked on the code.', 'honeill-qr-codes') . '</p>'
+            . '<p>' . esc_html__('A code can hold somebody\'s name, phone number, email or postal address. WordPress\'s tools for exporting and erasing personal data don\'t look inside codes. If somebody asks for their details, or asks you to delete them, look through your saved codes and your pages by hand.', 'honeill-qr-codes') . '</p>'
             . '<p>' . esc_html__('Scan counting stores one number per code per day in your site\'s database. It stores nothing about the person scanning: no IP address, no browser details and no cookie. Suggested wording for your privacy policy is under Settings → Privacy → Policy Guide.', 'honeill-qr-codes') . '</p>'
             . honeill_qr_help_statistics()
             . '<p>' . esc_html__('Deleting the plugin removes its codes, scan counts, settings and log from this site. Printed codes that count scans stop working as soon as the plugin is switched off or deleted, wherever they point. If copies are still in use, keep the plugin, or first redirect each /qr/ address with another plugin or your host. Export your scans before you delete it.', 'honeill-qr-codes') . '</p>',

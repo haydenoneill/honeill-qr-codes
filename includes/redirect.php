@@ -189,7 +189,7 @@ function honeill_qr_handle_scan(WP $wp) {
         return $location;
     }, PHP_INT_MAX);
     // A destination saved by someone who can publish posts may be off-site on purpose, so wp_redirect, not wp_safe_redirect.
-    if (wp_redirect($destination, 302, 'Honeill QR Codes')) { // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- see above
+    if (wp_redirect($destination, 302, 'HONeill QR Codes')) { // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- see above
         header('Location: ' . honeill_qr_location($to));
     }
     exit;

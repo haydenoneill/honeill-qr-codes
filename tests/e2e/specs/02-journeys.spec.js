@@ -1,4 +1,4 @@
-// What a site owner does with Honeill QR Codes, from its readme: puts codes with a logo on a page, saves one that
+// What a site owner does with HONeill QR Codes, from its readme: puts codes with a logo on a page, saves one that
 // counts its scans, prints it and points it somewhere else later, and changes the settings; and what visitors and
 // contributors get to see of it. This file is this plugin's own; the other specs are shared. It runs before them,
 // so the screens they check have codes, scans and log entries on them.
@@ -33,7 +33,7 @@ async function newImage( page, ...more ) {
 /** Adds a page, published unless told otherwise, and returns its ID. */
 const addPage = ( title, content, ...more ) => wp( 'post', 'create', '--post_type=page', '--post_status=publish', '--post_title=' + title, '--post_content=' + content, '--porcelain', '--user=admin', ...more );
 
-/** Fills in Tools > Honeill QR Codes > Add QR Code, publishes the code and returns its ID. */
+/** Fills in Tools > HONeill QR Codes > Add QR Code, publishes the code and returns its ID. */
 async function saveCode( page, { title, link, count = false, siteIcon = false } ) {
 	await page.goto( '/wp-admin/post-new.php?post_type=honeill_qr' );
 	await page.fill( '#title', title );
@@ -132,6 +132,7 @@ test( 'a saved code counts its scans, can be sent somewhere else after printing,
 	const redirect = await landing.request().redirectedFrom().response();
 	expect( redirect.status() ).toBe( 302 );
 	expect( redirect.headers()[ 'cache-control' ] ).toContain( 'no-store' );
+	expect( redirect.headers()[ 'x-robots-tag' ], 'short links stay out of search engines' ).toBe( 'noindex' );
 	for ( const preview of [ { method: 'HEAD' }, { headers: { 'User-Agent': 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)' } } ] ) {
 		expect( ( await phone.request.fetch( '/qr/summer-menu/', { maxRedirects: 0, ...preview } ) ).status() ).toBe( 302 );
 	}

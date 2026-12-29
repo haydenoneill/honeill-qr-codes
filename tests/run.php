@@ -41,20 +41,21 @@ function get_posts($args) { $GLOBALS['last_get_posts'] = $args; return in_array(
 function absint($n) { return abs((int) $n); }
 function get_the_ID() { return $GLOBALS['the_id'] ?? false; }
 function get_post($id) { return $GLOBALS['codes'][$id] ?? null; }
+function get_post_status($id) { return $GLOBALS['codes'][$id]->post_status ?? false; }
 function get_post_meta($id, $key, $single) { return $GLOBALS['meta'][$id][$key] ?? ''; }
 function update_post_meta($id, $key, $value) { $GLOBALS['saved'][$key] = wp_unslash($value); return true; }
-function is_post_publicly_viewable($id) { return ($GLOBALS['images'][$id] ?? '') === 'publish'; }
+function is_post_publicly_viewable($id) { return ($GLOBALS['images'][$id] ?? $GLOBALS['documents'][$id] ?? '') === 'publish'; }
 function wp_is_post_autosave($id) { return false; }
 function wp_is_post_revision($id) { return false; }
 function wp_attachment_is_image($id) { return isset($GLOBALS['images'][$id]); }
 function get_attached_file($id) { return __FILE__; }
 function get_post_modified_time($format, $gmt, $id) { return 1; }
 function get_post_mime_type($id) { return 'image/png'; }
-function wp_get_image_editor($file) { return new class { public function resize() {} public function save($path) { file_put_contents($path, 'PNG'); return array('path' => $path); } }; }
+function wp_get_image_editor($file) { return new class { public function resize() {} public function save($path) { $path .= '.png'; file_put_contents($path, 'PNG'); return array('path' => $path); } }; } // WordPress's changes the name too
 function wp_delete_file($file) { if (is_file($file)) { unlink($file); } }
 function is_wp_error($thing) { return false; }
 function get_transient($key) { return false; }
-function set_transient($key, $value) { return true; }
+function set_transient($key, $value) { $GLOBALS['transients'][] = $key; return true; }
 function wp_cache_get($key, $group) { return $GLOBALS['cache'][$group][$key] ?? false; }
 function wp_cache_set($key, $value, $group) {}
 function wp_cache_delete($key, $group) {}
@@ -223,18 +224,29 @@ check('shortcodes: a line break is a line break, however the editor keeps it', $
 $GLOBALS['codes'] = array(5 => (object) array('post_type' => 'honeill_qr'));
 check('bin: a code comes back as it was, and nothing else changes', honeill_qr_untrash_status('draft', 5, 'publish') === 'publish' && honeill_qr_untrash_status('draft', 7, 'publish') === 'draft');
 
-// Codes on a page. Image 10 is attached to a private post, 11 is open to everyone and 12 isn't an image; 6 is a saved Wi-Fi code.
+// Codes on a page. Image 10 is attached to a private post, 11 is open to everyone, 12 isn't there and 13 is a public PDF; 6 is a saved Wi-Fi code, 7 a draft and 8 is in the bin.
 $GLOBALS['options']['honeill_qr_log_level'] = array('level' => 0);
 $GLOBALS['images'] = array(10 => 'private', 11 => 'publish');
-$GLOBALS['codes'] = array(6 => (object) array('ID' => 6, 'post_type' => 'honeill_qr', 'post_title' => 'Office', 'post_status' => 'publish'));
-$GLOBALS['meta'] = array(6 => array('_honeill_qr_type' => 'wifi', '_honeill_qr_fields' => array('ssid' => 'Office', 'password' => 'secret')));
+$GLOBALS['documents'] = array(13 => 'publish');
+$GLOBALS['codes'] = array();
+foreach (array(6 => 'publish', 7 => 'draft', 8 => 'trash') as $id => $status) {
+    $GLOBALS['codes'][$id] = (object) array('ID' => $id, 'post_type' => 'honeill_qr', 'post_title' => 'Office', 'post_status' => $status);
+}
+$link = array('_honeill_qr_type' => 'url', '_honeill_qr_fields' => array('url' => 'https://example.com/'));
+$GLOBALS['meta'] = array(6 => array('_honeill_qr_type' => 'wifi', '_honeill_qr_fields' => array('ssid' => 'Office', 'password' => 'secret')), 7 => $link, 8 => $link);
 $shown = static function (array $a, bool $may_see_everything = false) {
     $GLOBALS['can'] = $may_see_everything;
     $html = honeill_qr_figure($a + array('type' => 'url', 'fields' => array('url' => 'https://example.com/')));
     return (strpos($html, '<svg') !== false ? 'code' : strip_tags($html)) . (strpos($html, '<image href="data:image/png;base64,') !== false ? ' with logo' : '');
 };
 $logo = static function ($id) { return array('style' => array('logo' => $id)); };
+$leftovers = static function () { return count((array) glob(sys_get_temp_dir() . '/honeill-qr-logo*')); };
+$before = $leftovers();
+$GLOBALS['transients'] = array();
 check('a page shows a code with a logo, though WordPress only loads wp-admin/includes/file.php in wp-admin', !function_exists('wp_tempnam') && $shown($logo('11')) === 'code with logo');
+check('drawing it leaves nothing behind: no row in the database, and no file on the server', $GLOBALS['transients'] === array() && $leftovers() === $before);
+check('a file that isn\'t an image is no logo', $shown($logo(13)) === 'code' && $shown($logo(13), true) === 'code');
+check('a draft and a code in the bin stand on no page, whoever is looking', $shown(array('codeId' => 7)) === '' && $shown(array('codeId' => 8)) === '' && strpos($shown(array('codeId' => 7), true), 'QR code not shown: The QR code it uses is not published.') === 0);
 check('a logo that isn\'t open to everyone only shows to somebody who may see it, and the code stays', $shown($logo(10)) === 'code' && $shown($logo(10), true) === 'code with logo' && $shown($logo(12), true) === 'code');
 $wifi = array('codeId' => 6, 'showPassword' => true, 'caption' => true);
 check('a saved Wi-Fi code stands on no page, whoever is looking, and people who write are told what to tick', $shown($wifi) === '' && strpos($shown($wifi, true), 'QR code not shown: This Wi-Fi code') === 0 && strpos($shown($wifi, true), 'Show on the website') !== false && honeill_qr_shortcode(array('id' => '6')) !== '' && strpos(honeill_qr_shortcode(array('id' => '6')), '<svg') === false);
@@ -259,6 +271,9 @@ check('nor an image they may not see', strpos($preview(array('style' => array('l
 $GLOBALS['cache'] = array('honeill_qr' => array('totals' => array(5 => array('last_30' => 1, 'total' => 1)))); // code 5 has been scanned
 $created = static function () use ($ask) { $ask('honeill_qr_rest_create_code', array('title' => 'Leaflet')); return $GLOBALS['saved']['post_status']; };
 $before = $created();
+$GLOBALS['cache']['honeill_qr']['totals'] += array_fill_keys(array(6, 7, 8), array('last_30' => 1, 'total' => 1));
+$GLOBALS['can'] = array('edit_posts', 'edit_post 7', 'edit_post 8');
+check('the Dashboard counts scans of the codes somebody may edit, not everybody\'s, and none of the bin', array_keys(honeill_qr_visible_totals()) === array(7));
 $GLOBALS['can'][] = 'publish_posts';
 check('a short link made by somebody who can\'t publish waits for review', $before === 'pending' && $created() === 'publish');
 
@@ -274,13 +289,20 @@ $save = static function (array $typed, string $status = 'publish') {
 };
 check('a scanned code can be sent somewhere else', $save(array('fields' => array('url' => array('url' => 'https://example.com/new'))))['_honeill_qr_fields'] === array('url' => 'https://example.com/new'));
 check('but keeps its short link name', $save(array('slug' => 'other'))['_honeill_qr_slug'] === 'menu');
+check('which is not taken by the code itself', $GLOBALS['last_get_posts']['meta_value'] === 'menu' && $GLOBALS['last_get_posts']['exclude'] === array(5));
+$GLOBALS['images'] = array(10 => 'private');
+$GLOBALS['can'] = array('edit_post 5');
+$refused = $save(array('style' => array('logo' => '10')), 'draft')['_honeill_qr_style']['logo'];
+$GLOBALS['can'][] = 'read_post 10';
+check('a saved code takes a logo only from somebody who may see the image', array($refused, $save(array('style' => array('logo' => '10')), 'draft')['_honeill_qr_style']['logo']) === array(0, 10));
+$GLOBALS['can'] = true;
 check('and its scan counting, also while it is unpublished', $save(array('tracked' => '')) === array() && $save(array('type' => 'text', 'fields' => array('text' => array('text' => 'x')))) === array() && $save(array('tracked' => ''), 'draft')['_honeill_qr_tracked'] === 1);
 check('and a change that would break it isn\'t saved', $save(array('fields' => array('url' => array('url' => 'example')))) === array() && $save(array('style' => array('fg' => '#eeeeee'))) === array());
 $wifi = array('type' => 'wifi', 'on_site' => '1', 'fields' => array('wifi' => array('ssid' => 'Office', 'password' => 'a\\b')));
 $GLOBALS['cache']['honeill_qr']['totals'] = array(); // not scanned yet
 check('a backslash in a password is saved', $save($wifi, 'draft')['_honeill_qr_fields']['password'] === 'a\\b');
 check('"Show on the website" is only kept for a Wi-Fi code', $save($wifi, 'draft')['_honeill_qr_on_site'] === 1 && $save(array('on_site' => '') + $wifi, 'draft')['_honeill_qr_on_site'] === 0 && $save(array('on_site' => '1'), 'draft')['_honeill_qr_on_site'] === 0);
-unset($_POST, $GLOBALS['can'], $GLOBALS['options']['honeill_qr_log_level'], $GLOBALS['images'], $GLOBALS['cache'], $GLOBALS['saved']);
+unset($_POST, $GLOBALS['can'], $GLOBALS['options']['honeill_qr_log_level'], $GLOBALS['images'], $GLOBALS['documents'], $GLOBALS['cache'], $GLOBALS['saved']);
 
 // Following a short link: honeill_qr_scanned runs once a scan is counted, and only then
 $GLOBALS['wpdb'] = new class { public $prefix = 'wp_'; public $writes = 0; public function prepare($sql) { return $sql; } public function query($sql) { return ++$this->writes; } };
@@ -304,6 +326,8 @@ $follow = static function ($method, $agent) {
 };
 check('a scan is sent on, counted and announced', $follow('GET', 'iPhone') === array('https://example.com/menu', 1, array('honeill_qr_scanned')));
 check('a HEAD request and a link preview are sent on, but neither counted nor announced', $follow('HEAD', 'iPhone') === array('https://example.com/menu', 0, array()) && $follow('GET', 'Slackbot-LinkExpanding 1.0') === array('https://example.com/menu', 0, array()));
+$GLOBALS['codes'][5]->post_status = 'draft';
+check('a code that was taken offline leads nowhere, though the cache still has its number', $follow('GET', 'iPhone') === array(false, 0, array()));
 unset($GLOBALS['wpdb'], $GLOBALS['codes'], $GLOBALS['meta'], $GLOBALS['cache']);
 
 // The library's own check stops the whole request on a PHP older than it accepts, so the header, the guard and the notice have to name the same version
@@ -312,6 +336,11 @@ $needs = preg_match('/PHP_VERSION_ID >= (\d+)/', (string) file_get_contents(dirn
 $guarded = preg_match_all('/PHP_VERSION_ID (?:>=|<) (\d+)/', $main, $m) ? array_values(array_unique($m[1])) : array();
 $header = preg_match('/^ \* Requires PHP: (\d+)\.(\d+)$/m', $main, $m) ? sprintf('%d%02d00', $m[1], $m[2]) : '?';
 check('the bundled library is only loaded on a PHP version it accepts', honeill_qr_ready() && strpos($main, 'return PHP_VERSION_ID >= ') !== false && $guarded === array($needs) && $header === $needs);
+$without = extension_loaded('mbstring') && !in_array('mbstring', explode("\n", trim((string) shell_exec(escapeshellarg(PHP_BINARY) . ' -n -m'))), true);
+if ($without) { // where mbstring is an extension of its own, PHP can be started without it
+    $code = 'define("ABSPATH", "/"); function add_action() {} function register_activation_hook() {} function register_deactivation_hook() {} preg_match("/^function honeill_qr_ready\(\) \{.*?^\}/ms", file_get_contents(' . var_export(HONEILL_QR_FILE, true) . '), $m); eval($m[0]); var_export(honeill_qr_ready());';
+    check('nor without mbstring', shell_exec(escapeshellarg(PHP_BINARY) . ' -n -r ' . escapeshellarg($code)) === 'false');
+}
 $GLOBALS['options']['timezone_string'] = 'Europe/London';
 $event = Honeill_QR_Payload::build('event', array('title' => 'Launch', 'start' => '2026-06-01T10:00'));
 check('event times are the site\'s local time (10:00 in a UK summer is 09:00 UTC)', strpos($event, 'DTSTART:20260601T090000Z') !== false);
@@ -327,7 +356,7 @@ function honeill_qr_notice_on(string $screen): bool
     $GLOBALS['screen'] = $screen;
     ob_start();
     honeill_qr_requires_notice();
-    return ob_get_clean() !== '';
+    return strpos((string) ob_get_clean(), 'needs the PHP mbstring extension') !== false; // on this PHP, that is what is missing
 }
 check('the "needs mbstring" notice shows on the Plugins screen', honeill_qr_notice_on('plugins') && honeill_qr_notice_on('plugins-network'));
 check('and on no other admin page', !honeill_qr_notice_on('dashboard') && !honeill_qr_notice_on('edit-post') && !honeill_qr_notice_on('tools') && !honeill_qr_notice_on(''));
@@ -338,7 +367,7 @@ unset($GLOBALS['can'], $GLOBALS['screen']);
 // The one-time upgrade has its own stand-ins, so it runs in its own process
 passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/upgrade.php'), $upgrade_failed);
 $failures += $upgrade_failed ? 1 : 0;
-// So have the checks of what every Honeill plugin shares
+// So have the checks of what every HONeill plugin shares
 foreach (array('telemetry', 'logger', 'uninstall') as $shared) {
     passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/' . $shared . '.php'), $shared_failed);
     $failures += $shared_failed ? 1 : 0;

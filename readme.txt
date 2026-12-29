@@ -1,10 +1,10 @@
-=== Honeill QR Codes ===
+=== HONeill QR Codes ===
 Contributors: honeill
-Tags: qr code, qr code generator, wifi qr code, vcard, scan tracking
+Tags: qr code, qr code generator, vcard, short links, scan tracking
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,7 +37,7 @@ Every code is test-scanned as you edit it (when the server has the GD image libr
 
 **Count your scans (optional)**
 
-Save a code under **Tools → Honeill QR Codes** and turn on scan counting. The code then opens a short link on your own site, like `example.com/qr/summer-menu`, which counts the scan and sends people on. You can:
+Save a code under **Tools → HONeill QR Codes** and turn on scan counting. The code then opens a short link on your own site, like `example.com/qr/summer-menu`, which counts the scan and sends people on. You can:
 
 * see scans per day for each code, with totals on your dashboard, and export them as CSV
 * change where a printed code sends people, without reprinting it
@@ -52,7 +52,7 @@ Every code has a text description for screen readers, and can show what it conta
 
 **An example**
 
-A café prints a "Scan for our menu" poster. The code is saved under Tools → Honeill QR Codes with scan counting on, so it opens `yourcafe.com/qr/menu`. In the summer the owner points the same code at the new menu without reprinting anything, and the dashboard shows how many people scanned it each day.
+A café prints a "Scan for our menu" poster. The code is saved under Tools → HONeill QR Codes with scan counting on, so it opens `yourcafe.com/qr/menu`. In the summer the owner points the same code at the new menu without reprinting anything, and the dashboard shows how many people scanned it each day.
 
 **Disclaimer:** This plugin is free software, provided as is and with no warranty, as its GPL licence says. Try it on a staging site first and keep current backups. To the extent the law allows, the author accepts no liability for any loss or damage from using it.
 
@@ -69,7 +69,7 @@ QR Code is a registered trademark of DENSO WAVE INCORPORATED.
 
 **A code to print, reuse or count**
 
-1. Go to **Tools → Honeill QR Codes** and click **Add QR Code**.
+1. Go to **Tools → HONeill QR Codes** and click **Add QR Code**.
 2. Choose what it opens and how it looks.
 3. To count scans, tick **Count scans with a short link** before you print.
 4. Publish, then download the code as SVG or as a PNG at the size you'll print it.
@@ -89,8 +89,8 @@ If you turn on the Google Analytics scan event, the plugin only adds the event t
 
 Optional usage statistics:
 
-* **Service:** Honeill plugin usage statistics (`https://plugin-telemetry.haydenoneill.co.uk/api/v1/report` and `/api/v1/forget`), run by the plugin's author, Hayden O'Neill.
-* **Only if you opt in.** Honeill QR Codes sends nothing until an administrator clicks "Allow" on the one-time notice (or turns it on in the plugin settings). It is off by default and can be turned off at any time.
+* **Service:** HONeill plugin usage statistics (`https://plugin-telemetry.haydenoneill.co.uk/api/v1/report` and `/api/v1/forget`), run by the plugin's author, Hayden O'Neill.
+* **Only if you opt in.** HONeill QR Codes sends nothing until an administrator clicks "Allow" on the one-time notice (or turns it on in the plugin settings). It is off by default and can be turned off at any time.
 * **When it connects:** shortly after you opt in, again about an hour later, then once a week, and when you change what you share. When you opt out, it asks for what it sent about your site to be erased, and keeps asking for up to a day if the request fails; when you delete the plugin, it asks once. Anything not erased that way is deleted automatically after 12 months without a report.
 * **What is sent:** the plugin name and version, a random ID created for your site, WordPress/PHP/database versions, site language, whether it is a multisite, whether it is a test site (a staging or local copy), the number of published posts and media items, the web server type (for example Apache or nginx, without its version) and the PHP memory limit. Your site's address is not sent, and neither is any content, password or information about your users or visitors. Like every request, it comes from your server's IP address, which is not stored with the report; the company that hosts the service may keep it in its request logs.
 * **Feature counts, only with a separate yes (asked as its own question after you allow usage statistics):** how many QR codes the site has and how many of each kind (link, Wi-Fi, contact card and so on), how many are tracked or have a logo, the total number of scans in the past week, and whether the Google Analytics scan event is on. Never what the codes contain or who scanned them.
@@ -99,8 +99,8 @@ Optional usage statistics:
 
 == Installation ==
 
-1. In your WordPress dashboard, go to **Plugins → Add New**, search for "Honeill QR Codes", then click **Install Now** and **Activate**.
-2. Add the **QR Code** block to a page, or go to **Tools → Honeill QR Codes** to save a code you'll reuse or want to count scans for.
+1. In your WordPress dashboard, go to **Plugins → Add New**, search for "HONeill QR Codes", then click **Install Now** and **Activate**.
+2. Add the **QR Code** block to a page, or go to **Tools → HONeill QR Codes** to save a code you'll reuse or want to count scans for.
 3. Optional: set your campaign (UTM) labels and the Google Analytics event on the **Settings** tab.
 
 The plugin needs PHP 8.2 or later with the mbstring extension. PNG downloads and the test scan also need the GD extension, which almost every host has.
@@ -117,7 +117,7 @@ They keep the old address. Codes with scan counting work for as long as the old 
 
 = Can I change where a printed code goes? =
 
-Yes, if it counts scans: edit the code under Tools → Honeill QR Codes and change its link. The printed code opens your short link, which sends people wherever the code now points. The short link name itself is locked once the code has been scanned, so it can't be changed by accident. A code in the bin, or back to draft, doesn't open until you restore or publish it.
+Yes, if it counts scans: edit the code under Tools → HONeill QR Codes and change its link. The printed code opens your short link, which sends people wherever the code now points. The short link name itself is locked once the code has been scanned, so it can't be changed by accident. A code in the bin, or back to draft, doesn't open until you restore or publish it.
 
 = Why won't it let me save my code? =
 
@@ -141,15 +141,15 @@ No. Each scan adds one to that code's count for the day. Nothing about the perso
 
 = The short links say "page not found". =
 
-Go to Tools → Honeill QR Codes → Diagnostics and click "Repair short links". If they still don't work, check Tools → Site Health: it warns if a page or another plugin uses /qr/, or if a page cache is in the way.
+Go to Tools → HONeill QR Codes → Diagnostics and click "Repair short links". If they still don't work, check Tools → Site Health: it warns if a page or another plugin uses /qr/, or if a page cache is in the way.
 
 = Where can I see what went wrong? =
 
-Tools → Honeill QR Codes → Diagnostics. It records problems by default, and you can record more detail for 24 hours while looking into one. "Copy for support" gives you a plain-text version with secrets removed. Wi-Fi passwords, IP addresses and browser details are never recorded.
+Tools → HONeill QR Codes → Diagnostics. It records problems by default, and you can record more detail for 24 hours while looking into one. "Copy for support" gives you a plain-text version with secrets removed. Wi-Fi passwords, IP addresses and browser details are never recorded.
 
 = Where do I find help? =
 
-On the Help tab under Tools → Honeill QR Codes: getting started, every setting explained, and fixes for common problems. If you're still stuck, ask on the plugin's support forum on WordPress.org.
+On the Help tab under Tools → HONeill QR Codes: getting started, every setting explained, and fixes for common problems. If you're still stuck, ask on the plugin's support forum on WordPress.org.
 
 == Screenshots ==
 
@@ -161,14 +161,24 @@ On the Help tab under Tools → Honeill QR Codes: getting started, every setting
 
 == Bundled libraries ==
 
-* chillerlan/php-qrcode 6 (MIT / Apache-2.0), with its dependency chillerlan/php-settings-container, prefixed under `Honeill\QrCodes\Vendor` so it can't clash with other plugins. The tool that adds the prefix (Strauss) made the only changes to their files. Licences are kept in `vendor-prefixed/`.
+* chillerlan/php-qrcode 6 (MIT / Apache-2.0), with its dependency chillerlan/php-settings-container, prefixed under `Honeill\QrCodes\Vendor` so it can't clash with other plugins. The tool that adds the prefix (Strauss) made the only changes to their files, and each changed file says so at the top. Licences are kept in `vendor-prefixed/`.
 
 == Changelog ==
+
+= 0.1.1 =
+* Tidier: the drawing of a code made in a block or with the shortcode was kept in the database for a week, a row for each. It is now made when it is needed, which takes a few thousandths of a second for a link and about a hundredth for a contact card, and kept in the site's object cache if there is one.
+* Fixed: pressed before the page had finished loading, or with JavaScript off, "Clear diagnostics" went ahead without asking. The question now comes whatever happens.
+* Fixed: beside another plugin that makes a certain mistake with WordPress's lists, every page of the admin stopped with a critical error in this one.
+* The Help tab and the suggested privacy text say that a code can hold somebody's contact details, and that WordPress's tools for personal data don't look inside codes.
+* The plugin's name is now written HONeill. Nothing else about it changes: its address, settings and code names stay as they were.
 
 = 0.1.0 =
 * First release: the QR Code block, shortcode and PHP function; ten content types; colours, shapes and logos; SVG and print-quality PNG downloads; a test scan before you print; saved codes with optional scan counting through short links, UTM tags, a Google Analytics event, reports and CSV export; WP-CLI commands; Site Health checks; a Help tab with getting started, every setting explained and troubleshooting.
 
 == Upgrade Notice ==
+
+= 0.1.1 =
+Drawings of codes no longer take up room in the database. Nothing needs doing: every code looks and scans as before.
 
 = 0.1.0 =
 First release.

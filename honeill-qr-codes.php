@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name: Honeill QR Codes
+ * Plugin Name: HONeill QR Codes
  * Description: QR codes made on your own site: a block and shortcode for links, text, Wi-Fi, contacts, events and more, styled to match your brand, checked so they scan, with optional scan counts on your own short links.
- * Version: 0.1.0
+ * Version: 0.1.1
  * Author: Hayden O'Neill
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -12,7 +12,7 @@
  *
  * Bundles chillerlan/php-qrcode (MIT / Apache-2.0), prefixed under Honeill\QrCodes\Vendor.
  *
- * Honeill QR Codes is free software: you can redistribute it and/or modify
+ * HONeill QR Codes is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by the Free
  * Software Foundation, either version 2 of the License, or (at your option) any
  * later version. It is distributed in the hope that it will be useful, but WITHOUT
@@ -24,7 +24,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-const HONEILL_QR_VERSION = '0.1.0';
+const HONEILL_QR_VERSION = '0.1.1';
 const HONEILL_QR_FILE = __FILE__;
 
 require_once __DIR__ . '/includes/upgrade.php';
@@ -75,8 +75,8 @@ function honeill_qr_requires_notice() {
         return;
     }
     $message = PHP_VERSION_ID < 80200
-        ? __('Honeill QR Codes needs PHP 8.2 or later, and this server runs an older version. Ask your host to move the site to a newer PHP; the plugin does nothing until then.', 'honeill-qr-codes')
-        : __('Honeill QR Codes needs the PHP mbstring extension, which this server does not have. Ask your host to enable it (most hosts have a "PHP extensions" setting for this); the plugin does nothing until then.', 'honeill-qr-codes');
+        ? __('HONeill QR Codes needs PHP 8.2 or later, and this server runs an older version. Ask your host to move the site to a newer PHP; the plugin does nothing until then.', 'honeill-qr-codes')
+        : __('HONeill QR Codes needs the PHP mbstring extension, which this server does not have. Ask your host to enable it (most hosts have a "PHP extensions" setting for this); the plugin does nothing until then.', 'honeill-qr-codes');
     echo '<div class="notice notice-error"><p>' . esc_html($message) . '</p></div>';
 }
 

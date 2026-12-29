@@ -35,7 +35,7 @@ function honeill_qr_health_links() {
     $result = array(
         'label' => __('QR code short links work', 'honeill-qr-codes'),
         'status' => 'good',
-        'badge' => array('label' => __('Honeill QR Codes', 'honeill-qr-codes'), 'color' => 'blue'),
+        'badge' => array('label' => __('HONeill QR Codes', 'honeill-qr-codes'), 'color' => 'blue'),
         'description' => '<p>' . esc_html__('Nothing else on the site uses /qr/, so tracked QR codes can count scans and redirect.', 'honeill-qr-codes') . '</p>',
         'actions' => '',
         'test' => 'honeill_qr_links',
