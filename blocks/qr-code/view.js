@@ -1,4 +1,4 @@
-/* Honeill QR Codes: after a tracked scan lands on this site, tell analytics once, if consent allows. No cookies or storage. */
+/* HONeill QR Codes: after a tracked scan lands on this site, tell analytics once, if consent allows. No cookies or storage. */
 ( function () {
 	var params = new URLSearchParams( window.location.search );
 	var code = params.get( 'utm_content' );

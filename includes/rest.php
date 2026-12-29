@@ -136,7 +136,7 @@ function honeill_qr_rest_download(WP_REST_Request $request) {
     );
 }
 
-/** The block's "Track scans": saves its current options as a tracked code under Tools → Honeill QR Codes. */
+/** The block's "Track scans": saves its current options as a tracked code under Tools → HONeill QR Codes. */
 function honeill_qr_rest_create_code(WP_REST_Request $request) {
     $type = (string) $request['type'];
     if (!in_array($type === 'page' ? 'url' : $type, HONEILL_QR_TRACKABLE, true)) {

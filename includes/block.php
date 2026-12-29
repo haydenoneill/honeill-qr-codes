@@ -66,15 +66,15 @@ function honeill_qr_default_label(string $type, array $fields) {
 /** Rendered once per payload, style, label and plugin version, then served from the object cache. */
 function honeill_qr_render_svg(string $payload, array $style, string $label) {
     $style = Honeill_QR_Renderer::normalise($style);
-    $key = 'honeill_qr_svg_' . hash('sha256', HONEILL_QR_VERSION . "\0" . $payload . "\0" . wp_json_encode($style) . "\0" . $label . "\0" . honeill_qr_logo_version((int) $style['logo']));
-    // A transient, not only the object cache, so hosts without a persistent cache don't redraw it on every page view.
-    $svg = get_transient($key);
+    $key = 'svg_' . hash('sha256', HONEILL_QR_VERSION . "\0" . $payload . "\0" . wp_json_encode($style) . "\0" . $label . "\0" . honeill_qr_logo_version((int) $style['logo']));
+    // Never the database: it would hold a row for every code on every page. Drawing one takes 2 ms for a short link, about 10 for a contact card.
+    $svg = wp_cache_get($key, 'honeill_qr');
     if (is_string($svg) && $svg !== '') {
         return $svg;
     }
     $logo = $style['logo'] ? honeill_qr_logo($style['logo']) : array('uri' => '', 'bytes' => '');
     $svg = Honeill_QR_Renderer::svg($payload, $style, $label, $logo['uri']);
-    set_transient($key, $svg, WEEK_IN_SECONDS);
+    wp_cache_set($key, $svg, 'honeill_qr', WEEK_IN_SECONDS);
     return $svg;
 }
 
@@ -154,7 +154,7 @@ function honeill_qr_logo(int $attachment_id) {
  */
 function honeill_qr_check_on_site(array $code) {
     if ($code['type'] === 'wifi' && !$code['on_site']) {
-        throw new InvalidArgumentException(__('This Wi-Fi code isn\'t shown on the website. To show it, open it under Tools → Honeill QR Codes and tick "Show on the website".', 'honeill-qr-codes')); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- plain text, escaped where shown
+        throw new InvalidArgumentException(__('This Wi-Fi code isn\'t shown on the website. To show it, open it under Tools → HONeill QR Codes and tick "Show on the website".', 'honeill-qr-codes')); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- plain text, escaped where shown
     }
 }
 
@@ -173,7 +173,7 @@ function honeill_qr_figure(array $a) {
     try {
         $code = !empty($a['codeId']) ? honeill_qr_code((int) $a['codeId']) : null;
         if ($code) {
-            // A saved code (Tools → Honeill QR Codes) draws itself; the block keeps only its size and caption choices.
+            // A saved code (Tools → HONeill QR Codes) draws itself; the block keeps only its size and caption choices.
             if ($code['status'] !== 'publish') {
                 throw new InvalidArgumentException(__('The QR code it uses is not published.', 'honeill-qr-codes'));
             }

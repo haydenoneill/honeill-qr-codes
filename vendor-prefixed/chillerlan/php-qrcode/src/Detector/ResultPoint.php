@@ -1,4 +1,5 @@
 <?php
+// Changed for HONeill QR Codes: Strauss put the library under the plugin's own prefix. Nothing else differs from the original.
 /**
  * Class ResultPoint
  *

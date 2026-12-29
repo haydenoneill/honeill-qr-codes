@@ -1,4 +1,4 @@
-# Honeill QR Codes
+# HONeill QR Codes
 
 QR codes made on the site's own server: a block and shortcode for links, text, Wi-Fi, contacts, events and more, styled to match the brand, checked so they scan, with optional scan counts on the site's own `/qr/<slug>` short links.
 
@@ -9,11 +9,11 @@ QR codes made on the site's own server: a block and shortcode for links, text, W
 
 **Install it from WordPress.org:** <https://wordpress.org/plugins/honeill-qr-codes/>
 
-This file is for developers. Site owners: the WordPress.org description and FAQs are in [`readme.txt`](readme.txt), and the plugin has a **Help** tab under **Tools → Honeill QR Codes**. How the plugin is put together is in [`docs/architecture.md`](docs/architecture.md), with its requirements and decisions beside it in [`docs/`](docs/).
+This file is for developers. Site owners: the WordPress.org description and FAQs are in [`readme.txt`](readme.txt), and the plugin has a **Help** tab under **Tools → HONeill QR Codes**. How the plugin is put together is in [`docs/architecture.md`](docs/architecture.md), with its requirements and decisions beside it in [`docs/`](docs/).
 
 ## What it does
 
-- **Codes** for links, pages, text, email, phone, SMS, Wi-Fi, contacts, events and map locations, from a block, a shortcode or **Tools → Honeill QR Codes**, styled with your colours, shape and logo (chosen from the media library).
+- **Codes** for links, pages, text, email, phone, SMS, Wi-Fi, contacts, events and map locations, from a block, a shortcode or **Tools → HONeill QR Codes**, styled with your colours, shape and logo (chosen from the media library).
 - **Test-scanned** while you edit: anything that wouldn't scan, or wouldn't be readable at the chosen size, is flagged before you print.
 - **Scan counts** (optional) through the site's own short links, `/qr/<slug>` (or `?honeill_qr=<slug>` on plain permalinks). Link previewers and crawlers are sent on but not counted, and counts are kept per day with no visitor data.
 - **Printed codes keep working.** A published code is never unpublished by an edit: a change that would break it isn't saved. Once a code has been scanned, its short link and scan counting can't be switched off: only binning or unpublishing the code stops it. A code in the bin keeps its short link name, and comes back from it as it was.
@@ -22,7 +22,7 @@ This file is for developers. Site owners: the WordPress.org description and FAQs
 
 ## Using it
 
-Site owners use the **QR Code** block or **Tools → Honeill QR Codes**. From code (the full list is under Public API):
+Site owners use the **QR Code** block or **Tools → HONeill QR Codes**. From code (the full list is under Public API):
 
 ```php
 if ( function_exists( 'honeill_qr_svg' ) ) {
@@ -64,17 +64,17 @@ These names are a contract: they aren't renamed or removed in a minor release, a
 
 ## Naming and layout
 
-Every Honeill plugin follows the same standard (workspace `docs/wordpress-plugin-standard.md` §8):
+Every HONeill plugin follows the same standard (workspace `docs/wordpress-plugin-standard.md` §8):
 
 - **One prefix:** `honeill_qr_` for functions, options, transients, cron hooks, hooks, nonce and admin-post actions and tables; `Honeill_QR_` / `HONEILL_QR_` for classes and constants; `honeill-qr-` for CSS classes, HTML ids and script and style handles; `honeillQr…` for JavaScript globals. Names that are URLs or stored content keep the slug or their existing form: the folder and main file, the text domain, the admin page slug (`honeill-qr-codes`), the REST namespace, the block name, the shortcode, the post type and the WP-CLI command.
-- **Layout:** a short main file, then one file per area in `includes/`; admin CSS and JS in `assets/`; the block in `blocks/qr-code/`. `includes/logger.php`, `includes/telemetry.php`, `includes/uninstall.php` and `includes/upgrade.php` are shared across the Honeill plugins and differ only in the prefix (and, for the upgrade, its list of names). `includes/help.php` shares its renderer; its sections are this plugin's own.
+- **Layout:** a short main file, then one file per area in `includes/`; admin CSS and JS in `assets/`; the block in `blocks/qr-code/`. `includes/logger.php`, `includes/telemetry.php`, `includes/uninstall.php` and `includes/upgrade.php` are shared across the HONeill plugins and differ only in the prefix (and, for the upgrade, its list of names). `includes/help.php` shares its renderer; its sections are this plugin's own.
 - **Stored names** from before the short prefix (`honeill_qr_codes_…`) are moved once per site by `includes/upgrade.php`, and `uninstall.php` removes both.
 
 The file-by-file map is in [`docs/architecture.md`](docs/architecture.md).
 
 ## Diagnostics
 
-Tools → Honeill QR Codes → **Diagnostics**, from the shared Honeill logger (`includes/logger.php`, table `{prefix}honeill_qr_log`): codes that failed their scan check, renderer errors, logo problems, unknown short links (the name only), redirect clashes and download errors. Errors and warnings by default; debug switches itself off after 24 hours, and entries are kept for 30 days (at most 1,000). It never records what a Wi-Fi code holds, an IP address or a user agent. Site Health checks that short links work.
+Tools → HONeill QR Codes → **Diagnostics**, from the shared HONeill logger (`includes/logger.php`, table `{prefix}honeill_qr_log`): codes that failed their scan check, renderer errors, logo problems, unknown short links (the name only), redirect clashes and download errors. Errors and warnings by default; debug switches itself off after 24 hours, and entries are kept for 30 days (at most 1,000). It never records what a Wi-Fi code holds, an IP address or a user agent. Site Health checks that short links work.
 
 ## Privacy
 
@@ -112,5 +112,7 @@ Please report a vulnerability privately: see [SECURITY.md](SECURITY.md).
 ## Licence
 
 GPLv2 or later. The bundled library is MIT / Apache-2.0; its licences are in `vendor-prefixed/chillerlan/`.
+
+You're free to change it and pass it on. If you publish a changed copy, please give it a name of its own, and take out the usage statistics (`includes/telemetry.php`) or point them at a service and a privacy policy of your own: as they are, they come to me.
 
 QR Code is a registered trademark of DENSO WAVE INCORPORATED.

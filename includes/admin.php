@@ -1,6 +1,6 @@
 <?php
 /**
- * Tools → Honeill QR Codes: one menu item (the codes list) with QR codes, Settings, Diagnostics and Help tabs.
+ * Tools → HONeill QR Codes: one menu item (the codes list) with QR codes, Settings, Diagnostics and Help tabs.
  * Anyone who can make codes can open Help; Settings and Diagnostics are for administrators.
  */
 
@@ -10,14 +10,14 @@ if (!defined('ABSPATH')) {
 
 add_action('admin_menu', 'honeill_qr_menu');
 function honeill_qr_menu() {
-    add_management_page(__('Honeill QR Codes', 'honeill-qr-codes'), __('Honeill QR Codes', 'honeill-qr-codes'), 'edit_posts', 'honeill-qr-codes', 'honeill_qr_settings_page');
+    add_management_page(__('HONeill QR Codes', 'honeill-qr-codes'), __('HONeill QR Codes', 'honeill-qr-codes'), 'edit_posts', 'honeill-qr-codes', 'honeill_qr_settings_page');
     remove_submenu_page('tools.php', 'honeill-qr-codes'); // reached through the tabs, so Tools lists the plugin once
 }
 
 // Off the menu, WordPress can't find the page's browser-tab title, so set it.
 add_action('load-tools_page_honeill-qr-codes', 'honeill_qr_page_title');
 function honeill_qr_page_title() {
-    $GLOBALS['title'] = __('Honeill QR Codes', 'honeill-qr-codes'); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the admin header reads it
+    $GLOBALS['title'] = __('HONeill QR Codes', 'honeill-qr-codes'); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the admin header reads it
 }
 
 add_filter('parent_file', 'honeill_qr_parent_file');
@@ -65,7 +65,7 @@ function honeill_qr_admin_styles() {
 }
 
 function honeill_qr_nav($current) {
-    echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__('Honeill QR Codes sections', 'honeill-qr-codes') . '">';
+    echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__('HONeill QR Codes sections', 'honeill-qr-codes') . '">';
     foreach (honeill_qr_tabs() as $key => $tab) {
         $is_current = $key === $current;
         echo '<a href="' . esc_url($tab['url']) . '" class="nav-tab' . ($is_current ? ' nav-tab-active' : '') . '"' . ($is_current ? ' aria-current="page"' : '') . '>' . esc_html($tab['label']) . '</a>';
@@ -90,7 +90,7 @@ function honeill_qr_settings_page() {
         $tab = current_user_can('manage_options') ? 'settings' : 'help';
     }
 
-    echo '<div class="wrap honeill-qr-page"><h1>' . esc_html__('Honeill QR Codes', 'honeill-qr-codes') . '</h1>';
+    echo '<div class="wrap honeill-qr-page"><h1>' . esc_html__('HONeill QR Codes', 'honeill-qr-codes') . '</h1>';
     honeill_qr_nav($tab);
 
     $notice = get_transient('honeill_qr_notice_' . get_current_user_id());

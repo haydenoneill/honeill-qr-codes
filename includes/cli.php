@@ -55,7 +55,7 @@ class Honeill_QR_CLI
     {
         $type = $assoc['type'] ?? 'url';
         if (!in_array($type, array('url', 'text'), true)) {
-            WP_CLI::error('Only --type=url or --type=text can be made from the command line. Save other kinds under Tools → Honeill QR Codes.');
+            WP_CLI::error('Only --type=url or --type=text can be made from the command line. Save other kinds under Tools → HONeill QR Codes.');
         }
         $fields = $type === 'url' ? array('url' => $args[0]) : array('text' => $args[0]);
         try {

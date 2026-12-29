@@ -1,6 +1,6 @@
 <?php
 /**
- * Managed codes (Tools → Honeill QR Codes): a private post type holding a code's content, style and tracking,
+ * Managed codes (Tools → HONeill QR Codes): a private post type holding a code's content, style and tracking,
  * with its own edit screen, downloads, and the settings shared by every code.
  */
 
@@ -28,7 +28,7 @@ add_action('init', 'honeill_qr_register_post_type');
 function honeill_qr_register_post_type() {
     register_post_type('honeill_qr', array(
         'labels' => array(
-            'name' => __('Honeill QR Codes', 'honeill-qr-codes'),
+            'name' => __('HONeill QR Codes', 'honeill-qr-codes'),
             'singular_name' => __('QR Code', 'honeill-qr-codes'),
             'add_new' => __('Add QR Code', 'honeill-qr-codes'),
             'add_new_item' => __('Add QR Code', 'honeill-qr-codes'),
@@ -36,8 +36,8 @@ function honeill_qr_register_post_type() {
             'search_items' => __('Search QR Codes', 'honeill-qr-codes'),
             'not_found' => __('No QR codes yet.', 'honeill-qr-codes'),
             'not_found_in_trash' => __('No QR codes in the bin.', 'honeill-qr-codes'),
-            'all_items' => __('Honeill QR Codes', 'honeill-qr-codes'),
-            'menu_name' => __('Honeill QR Codes', 'honeill-qr-codes'),
+            'all_items' => __('HONeill QR Codes', 'honeill-qr-codes'),
+            'menu_name' => __('HONeill QR Codes', 'honeill-qr-codes'),
             'filter_items_list' => __('Filter QR codes list', 'honeill-qr-codes'),
             'items_list_navigation' => __('QR codes list navigation', 'honeill-qr-codes'),
             'items_list' => __('QR codes list', 'honeill-qr-codes'),
@@ -351,7 +351,7 @@ function honeill_qr_box_tracking(WP_Post $post) {
     foreach (array('utm_source' => __('Source', 'honeill-qr-codes'), 'utm_medium' => __('Medium', 'honeill-qr-codes'), 'utm_campaign' => __('Campaign', 'honeill-qr-codes')) as $key => $label) {
         echo '<p><label for="honeill-qr-' . esc_attr($key) . '">' . esc_html($label) . '</label><br><input type="text" id="honeill-qr-' . esc_attr($key) . '" name="honeill_qr[utm][' . esc_attr($key) . ']" value="' . esc_attr((string) ($code['utm'][$key] ?? '')) . '" placeholder="' . esc_attr($settings[$key]) . '" class="widefat"></p>';
     }
-    echo '<p class="description">' . esc_html__('Empty uses the site defaults from Tools → Honeill QR Codes → Settings. The short link name is added as utm_content.', 'honeill-qr-codes') . '</p></details>';
+    echo '<p class="description">' . esc_html__('Empty uses the site defaults from Tools → HONeill QR Codes → Settings. The short link name is added as utm_content.', 'honeill-qr-codes') . '</p></details>';
     echo '</div>';
 }
 
@@ -617,7 +617,8 @@ function honeill_qr_privacy_text() {
         return;
     }
     $content = '<p class="privacy-policy-tutorial">' . esc_html__('QR codes are made on your own server; nothing in them is sent to another service. If a code counts scans, its short link adds one to that code\'s count for the day: no IP address, browser details, cookie or other information about the person is stored. If you turned on the Google Analytics scan event, the page someone lands on after scanning adds a "qr_scan" event (with the code\'s short link name only) to your tag manager\'s data layer. If a consent plugin that supports the WP Consent API is active, the event is only added once the visitor has allowed statistics; otherwise your own tag manager setup decides what happens to it. If an administrator agreed to share usage statistics, the site sends the plugin\'s author technical details once a week: a random ID, software versions, language, server details, whether it is a multisite network or a test site, and how many posts and media items it has, but not its address. Only if they agreed to that as well, it adds totals about how the plugin is used, such as the number of scans in a week. Nothing about an individual visitor is sent.', 'honeill-qr-codes') . '</p>'
+        . '<p class="privacy-policy-tutorial">' . esc_html__('If a code holds somebody\'s contact details, WordPress\'s tools for exporting and erasing personal data don\'t find them there. Look through your codes by hand when somebody asks for their details, or asks you to delete them.', 'honeill-qr-codes') . '</p>'
         . '<p><strong class="privacy-policy-tutorial">' . esc_html__('Suggested text:', 'honeill-qr-codes') . ' </strong>'
         . esc_html__('Some of our QR codes open a short link on this website before taking you to the page or app it\'s for. We count how many times each code is scanned per day, so we know which ones are useful; we don\'t record who scanned it or anything about your device.', 'honeill-qr-codes') . '</p>';
-    wp_add_privacy_policy_content(__('Honeill QR Codes', 'honeill-qr-codes'), wp_kses_post($content));
+    wp_add_privacy_policy_content(__('HONeill QR Codes', 'honeill-qr-codes'), wp_kses_post($content));
 }

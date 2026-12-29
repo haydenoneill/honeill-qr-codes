@@ -1,6 +1,6 @@
-# Honeill QR Codes: architecture
+# HONeill QR Codes: architecture
 
-- **Stage:** Released (0.1.0) · **Last updated:** 2026-12-25
+- **Stage:** Released (0.1.1) · **Last updated:** 2026-12-28
 - **Requirements:** [requirements.md](requirements.md) · **Decisions:** [0001 library and bundling](decisions/0001-qr-library-and-bundling.md), [0002 scan redirect and tracking](decisions/0002-scan-redirect-and-tracking.md)
 - **Standard:** workspace `docs/wordpress-plugin-standard.md` (naming, layout and help: §8 and workspace ADR 0013)
 
@@ -39,13 +39,13 @@ includes/reports.php            admin list columns, per-code chart, dashboard wi
 includes/rest.php               preview, download and saved-code routes for the block
 includes/block.php              block registration, render callback, shortcode, honeill_qr_svg()
 includes/health.php             Site Health test and its self-check route
-includes/admin.php              Tools → Honeill QR Codes: tabs, Settings (UTM defaults, GA4 event), Diagnostics
+includes/admin.php              Tools → HONeill QR Codes: tabs, Settings (UTM defaults, GA4 event), Diagnostics
 includes/help.php               the Help tab (shared renderer, this plugin's sections)
 includes/cli.php                wp honeill-qr generate | stats | diagnostics
 includes/logger.php, telemetry.php, uninstall.php   shared files (prefixed); the last is for uninstall.php only
 assets/admin.css, admin.js      the plugin's own admin screens; nothing inline beyond small data
 blocks/qr-code/                 block.json, index.js, index.asset.php, style.css, view.js (GA4 only)
-vendor-prefixed/                Strauss output, committed (see ADR 0001)
+vendor-prefixed/                Strauss output, with a notice at the top of each changed file (tests/prefix-notice.php), committed (see ADR 0001)
 composer.json, composer.lock    dev-time only; not shipped
 uninstall.php                   removes everything, under current and earlier names
 tests/run.php                   logic, upgrade, consent and Public API checks
@@ -123,7 +123,7 @@ Wi-Fi passwords live only in the code's post meta and the payload. They're exclu
 - An optional visible caption shows the destination as a real link, or the text, contact or event details as text, so the code is never the only route to the content.
 - For Wi-Fi codes, the caption never shows the password unless the editor ticks "Include the password in the caption".
 
-**Cache.** Output is cached in the object cache under `sha256(plugin version, payload, options)`. Managed codes also keep their SVG in post meta, regenerated on save. Without a persistent object cache, an inline code costs about 10 ms to render, and full-page caching covers repeat visits.
+**Cache.** Output is cached in the object cache under `sha256(plugin version, payload, options)`. Managed codes also keep their SVG in post meta, regenerated on save. Without a persistent object cache, an inline code is drawn again on each page view, and full-page caching covers repeat visits. That took 2 ms for a short link, 10 to 12 ms for a contact card or a long link and 68 ms for 1,280 characters (measured on 28 December 2026). Drawings are never kept in the options table: 0.1.0 kept each for a week, which on a site with a code on every post would have come to hundreds of megabytes.
 
 ## Scannability check (F6)
 
@@ -138,7 +138,7 @@ Errors block producing a download, with a plain-language reason. Saving a manage
 
 ## Managed codes (F8)
 
-`honeill_qr` is a private post type: `public` and `publicly_queryable` false, `show_ui` true, one menu item, Tools → Honeill QR Codes, whose QR codes, Settings and Diagnostics tabs join the list and the settings page, `capability_type` `post` mapped to `edit_posts` for editing and `manage_options` for settings. The title is the code's name. Meta, all prefixed `_honeill_qr_`:
+`honeill_qr` is a private post type: `public` and `publicly_queryable` false, `show_ui` true, one menu item, Tools → HONeill QR Codes, whose QR codes, Settings and Diagnostics tabs join the list and the settings page, `capability_type` `post` mapped to `edit_posts` for editing and `manage_options` for settings. The title is the code's name. Meta, all prefixed `_honeill_qr_`:
 - `type`, `fields` (the type's fields as an array), `style`;
 - `tracked`, `slug`, `destination`, `utm` (overrides);
 - `on_site` ("Show on the website", Wi-Fi only, off by default);
@@ -201,11 +201,11 @@ Development builds before the first release stored their options, tables and cro
 3. makes sure the log level option exists and is autoloaded, so a log call below the current level never costs a query;
 4. records the running version in `honeill_qr_version`.
 
-Every step checks before it acts, so two requests arriving together, or a second run, change nothing. The routine and its tests are shared by every Honeill plugin; only `honeill_qr_renamed()` differs.
+Every step checks before it acts, so two requests arriving together, or a second run, change nothing. The routine and its tests are shared by every HONeill plugin; only `honeill_qr_renamed()` differs.
 
 ## Help
 
-**Tools → Honeill QR Codes → Help** is open to anyone who can make codes (the Settings and Diagnostics tabs stay administrator-only). It has six sections: Getting started, Settings explained, Troubleshooting, Privacy and your data, For developers and Get help. Error messages link to the matching section with `honeill_qr_help_url()`. Code samples, hooks and WP-CLI are shown there and in `README.md`, not on the site-owner screens.
+**Tools → HONeill QR Codes → Help** is open to anyone who can make codes (the Settings and Diagnostics tabs stay administrator-only). It has six sections: Getting started, Settings explained, Troubleshooting, Privacy and your data, For developers and Get help. Error messages link to the matching section with `honeill_qr_help_url()`. Code samples, hooks and WP-CLI are shown there and in `README.md`, not on the site-owner screens.
 
 The shared telemetry and logger files keep their few layout styles and one-line scripts inline, so they stay self-contained and identical across plugins. Everything else is in `assets/`.
 
@@ -250,7 +250,7 @@ The shared telemetry and logger files keep their few layout styles and one-line 
 
 ## Open risks
 
-- **PHP 8.2 floor:** sites on PHP 7.4 to 8.1 can't use it. The other Honeill plugins keep 7.4. Accepted in the standard; revisit if WordPress.org reviewers or users push back.
+- **PHP 8.2 floor:** sites on PHP 7.4 to 8.1 can't use it. The other HONeill plugins keep 7.4. Accepted in the standard; revisit if WordPress.org reviewers or users push back.
 - **Page caches holding the redirect:** handled with headers and `DONOTCACHEPAGE`, and verified by the Site Health self-test and the staging test with SiteGround's cache.
 - **Inflated counts:** prefetchers that aren't on the bot list, and people deliberately reloading. The counts are indicative, and the readme's FAQ says so; GA4 sessions via UTM are the better measure.
 - **Plugin review of bundled code:** the library is MIT/Apache-2.0 (GPL-compatible), prefixed, with licences kept in `vendor-prefixed/`.
