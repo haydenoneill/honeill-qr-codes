@@ -5,16 +5,22 @@
   "port": 8886,
   "companions": [],
   "screens": [
-    { "name": "QR codes", "path": "/wp-admin/edit.php?post_type=honeill_qr", "allow": ["editor", "administrator"] },
+    { "name": "QR codes", "path": "/wp-admin/edit.php?post_type=honeill_qr", "allow": ["editor", "administrator"], "states": [
+      { "name": "after a save that left problems", "setup": "set_transient( 'honeill_qr_save_' . get_user_by( 'login', 'admin' )->ID, array( 'notes' => array( 'The logo was made smaller so the code still scans.' ), 'problems' => array( 'The web address is missing.', 'The colours are too close together to scan.' ), 'kept' => true ), MINUTE_IN_SECONDS );", "undo": "delete_transient( 'honeill_qr_save_' . get_user_by( 'login', 'admin' )->ID );" },
+      { "name": "the bin, with a code in it", "path": "/wp-admin/edit.php?post_status=trash&post_type=honeill_qr", "setup": "wp_trash_post( wp_insert_post( array( 'post_type' => 'honeill_qr', 'post_title' => 'e2e binned code', 'post_status' => 'publish' ) ) );", "undo": "foreach ( get_posts( array( 'post_type' => 'honeill_qr', 'title' => 'e2e binned code', 'post_status' => 'any', 'fields' => 'ids', 'numberposts' => -1 ) ) as $id ) { wp_delete_post( $id, true ); }" }
+    ] },
     { "name": "New QR code", "path": "/wp-admin/post-new.php?post_type=honeill_qr", "allow": ["editor", "administrator"] },
     { "name": "Settings", "path": "/wp-admin/tools.php?page=honeill-qr-codes", "within": "#wpbody-content:has(input[value='honeill_qr_settings'])", "allow": ["administrator"] },
-    { "name": "Diagnostics", "path": "/wp-admin/tools.php?page=honeill-qr-codes&tab=diagnostics", "within": "#wpbody-content:has(#honeill-qr-log-level)", "allow": ["administrator"] },
+    { "name": "Diagnostics", "path": "/wp-admin/tools.php?page=honeill-qr-codes&tab=diagnostics", "within": "#wpbody-content:has(#honeill-qr-log-level)", "allow": ["administrator"], "states": [
+      { "name": "recording everything", "setup": "Honeill_QR_Logger::set_level( Honeill_QR_Logger::DEBUG );", "undo": "Honeill_QR_Logger::set_level( Honeill_QR_Logger::WARNING );" },
+      { "name": "nothing recorded yet", "setup": "Honeill_QR_Logger::clear();", "undo": "Honeill_QR_Logger::error( 'e2e', 'An example of a problem.', array( 'tries' => 2 ) );" }
+    ] },
     { "name": "Help", "path": "/wp-admin/tools.php?page=honeill-qr-codes&tab=help", "allow": ["editor", "administrator"] },
     { "name": "Dashboard widget", "path": "/wp-admin/index.php", "within": "#honeill_qr_scans", "allow": ["editor", "administrator"] }
   ],
   "adminPost": [
     { "action": "honeill_qr_csv", "allow": ["editor", "administrator"] },
-    { "action": "honeill_qr_download", "nonce": "honeill_qr_download_4242", "fields": { "code": "4242" }, "allow": ["editor", "administrator"] },
+    { "action": "honeill_qr_download", "nonce": "honeill_qr_download_4242", "fields": {"code": "4242"}, "allow": ["editor", "administrator"] },
     { "action": "honeill_qr_flush", "allow": ["administrator"] },
     { "action": "honeill_qr_log", "allow": ["administrator"] },
     { "action": "honeill_qr_settings", "allow": ["administrator"] },
@@ -22,11 +28,11 @@
   ],
   "ajax": [],
   "rest": [
-    { "route": "/honeill-qr-codes/v1/codes", "methods": ["POST"], "body": { "type": "url" }, "allow": ["editor", "administrator"] },
+    { "route": "/honeill-qr-codes/v1/codes", "methods": ["POST"], "body": {"type": "url"}, "allow": ["editor", "administrator"] },
     { "route": "/honeill-qr-codes/v1/codes/(?P<id>\\d+)", "path": "/honeill-qr-codes/v1/codes/1", "methods": ["GET"], "allow": ["editor", "administrator"] },
-    { "route": "/honeill-qr-codes/v1/download", "methods": ["POST"], "body": { "type": "url" }, "allow": ["editor", "administrator"] },
+    { "route": "/honeill-qr-codes/v1/download", "methods": ["POST"], "body": {"type": "url"}, "allow": ["editor", "administrator"] },
     { "route": "/honeill-qr-codes/v1/health", "methods": ["GET"], "allow": ["administrator"] },
-    { "route": "/honeill-qr-codes/v1/preview", "methods": ["POST"], "body": { "type": "url" }, "allow": ["editor", "administrator"] }
+    { "route": "/honeill-qr-codes/v1/preview", "methods": ["POST"], "body": {"type": "url"}, "allow": ["editor", "administrator"] }
   ],
   "accessibilityExceptions": []
 }
