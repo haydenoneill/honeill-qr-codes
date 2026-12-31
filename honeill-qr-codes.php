@@ -2,7 +2,7 @@
 /**
  * Plugin Name: HONeill QR Codes
  * Description: QR codes made on your own site: a block and shortcode for links, text, Wi-Fi, contacts, events and more, styled to match your brand, checked so they scan, with optional scan counts on your own short links.
- * Version: 0.1.1
+ * Version: 0.1.2
  * Author: Hayden O'Neill
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -24,7 +24,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-const HONEILL_QR_VERSION = '0.1.1';
+const HONEILL_QR_VERSION = '0.1.2';
 const HONEILL_QR_FILE = __FILE__;
 
 require_once __DIR__ . '/includes/upgrade.php';

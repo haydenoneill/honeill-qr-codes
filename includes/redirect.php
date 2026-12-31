@@ -16,11 +16,15 @@ function honeill_qr_scans_table() {
 }
 
 function honeill_qr_install_scans() {
-    if ((int) get_option('honeill_qr_scans_db') === HONEILL_QR_SCANS_DB) {
+    // A database that refused the table isn't asked again on every request.
+    if ((int) get_option('honeill_qr_scans_db') === HONEILL_QR_SCANS_DB || get_transient('honeill_qr_scans_refused')) {
         return;
     }
     global $wpdb;
-    require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+    if (!function_exists('dbDelta')) {
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+    }
+    $shown = $wpdb->hide_errors(); // a refusal goes in the log, not on the page
     dbDelta('CREATE TABLE ' . honeill_qr_scans_table() . " (
         code_id bigint(20) unsigned NOT NULL,
         day date NOT NULL,
@@ -28,6 +32,14 @@ function honeill_qr_install_scans() {
         PRIMARY KEY  (code_id,day),
         KEY day (day)
     ) " . $wpdb->get_charset_collate() . ';');
+    $wpdb->show_errors($shown);
+    $db_error = $wpdb->last_error; // the question below clears it
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- whether the plugin's own table is there. Not compared with the name: a Windows server answers in lower case
+    if (!$wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like(honeill_qr_scans_table())))) {
+        set_transient('honeill_qr_scans_refused', 1, HOUR_IN_SECONDS);
+        Honeill_QR_Logger::error('scans_table', __('The table for scan counts couldn\'t be created, so scans aren\'t being counted. Your database user may not be allowed to add tables; ask your host.', 'honeill-qr-codes'), array('db_error' => $db_error));
+        return;
+    }
     update_option('honeill_qr_scans_db', HONEILL_QR_SCANS_DB, true);
 }
 add_action('admin_init', 'honeill_qr_install_scans');
@@ -124,6 +136,7 @@ function honeill_qr_count_scan(int $code_id) {
     global $wpdb;
     $day = wp_date('Y-m-d');
     $sql = $wpdb->prepare('INSERT INTO %i (code_id, day, scans) VALUES (%d, %s, 1) ON DUPLICATE KEY UPDATE scans = scans + 1', honeill_qr_scans_table(), $code_id, $day);
+    $shown = $wpdb->hide_errors(); // an error on the page would stop the redirect that follows
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- a single upsert on the plugin's own table, prepared just above
     if ($wpdb->query($sql) === false) {
         // A site that has never opened its dashboard (a new site on a network, say) has no table yet.
@@ -132,6 +145,7 @@ function honeill_qr_count_scan(int $code_id) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- as above
         $wpdb->query($sql);
     }
+    $wpdb->show_errors($shown);
     wp_cache_delete('totals', 'honeill_qr');
 }
 

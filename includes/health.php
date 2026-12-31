@@ -40,6 +40,12 @@ function honeill_qr_health_links() {
         'actions' => '',
         'test' => 'honeill_qr_links',
     );
+    if ((int) get_option('honeill_qr_scans_db') !== HONEILL_QR_SCANS_DB) {
+        $result['status'] = 'recommended';
+        $result['label'] = __('Scans of QR codes can\'t be counted', 'honeill-qr-codes');
+        $result['description'] = '<p>' . esc_html__('The table for scan counts couldn\'t be created, so scans aren\'t being counted. Your database user may not be allowed to add tables; ask your host.', 'honeill-qr-codes') . '</p>';
+        return Honeill_QR_Logger::health($result, $diagnostics);
+    }
     $problems = array();
 
     $page = get_posts(array('post_type' => 'any', 'name' => 'qr', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids'));

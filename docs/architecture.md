@@ -1,6 +1,6 @@
 # HONeill QR Codes: architecture
 
-- **Stage:** Released (0.1.1) · **Last updated:** 2026-12-28
+- **Stage:** Released (0.1.2) · **Last updated:** 2026-12-31
 - **Requirements:** [requirements.md](requirements.md) · **Decisions:** [0001 library and bundling](decisions/0001-qr-library-and-bundling.md), [0002 scan redirect and tracking](decisions/0002-scan-redirect-and-tracking.md)
 - **Standard:** workspace `docs/wordpress-plugin-standard.md` (naming, layout and help: §8 and workspace ADR 0013)
 
@@ -72,6 +72,7 @@ The JavaScript is plain, hand-written ES5 (but for one Unicode pattern in `view.
 | Option | `honeill_qr_log_level`, `_log_db`, `_telemetry`, `_telemetry_counts`, `_telemetry_counts_list`, `_telemetry_counts_asked`, `_telemetry_forget`, `_install_id` | The shared logger and telemetry (`_counts_list` is which list of feature counts the site agreed to, `_counts_asked` the newest list it has answered about) |
 | Object cache | group `honeill_qr` | Short link lookups and scan totals |
 | Transients | `honeill_qr_notice_{user}`, `honeill_qr_save_{user}`, `honeill_qr_unknown_logged` | One-shot notices, and a limit on how often an unknown short link is logged |
+| Transients | `honeill_qr_log_refused`, `honeill_qr_scans_refused` | Set for an hour when the database refuses the log's or the scans' table, so it isn't asked for on every request |
 | Cron | `honeill_qr_daily`, `_telemetry_send`, `_telemetry_forget` | Prunes the diagnostics log each day; the others only when usage statistics are on |
 
 Nothing about the person scanning is stored.
@@ -162,7 +163,7 @@ Block and shortcode values are kept as HTML, because WordPress filters a block's
 - **Destinations:** only ever read from the code's saved meta, never from the request. Allowed schemes are `http`, `https`, `mailto`, `tel`, `sms` and `geo`. Destinations are validated on save (web addresses must be http or https with a host). Redirects use `wp_redirect` (not `wp_safe_redirect`), because a saved off-site destination is deliberate; the protection is that only people who can publish posts can put one live.
 - **UTM (F10):** site-wide defaults `utm_source` (the site name, slugified), `utm_medium=qr` and `utm_campaign` (empty). Each code can override them and adds `utm_content=<slug>`. Existing query parameters are kept; UTM keys already in the URL win.
 - **GA4 event (F12):** if the destination is on the site's own host and the setting is on, `view.js` (enqueued site-wide, about 0.5 KB, only when the setting is on) reads `utm_medium=qr` and `utm_content` on page load. If consent allows (`wp_has_consent('statistics')`, or no consent plugin), it pushes `{event: 'qr_scan', qr_code: '<slug>'}` once per page load. Anyone can write such an address, so a `utm_content` that doesn't read like a name (1 to 64 letters, numbers, spaces and `. _ ~ -`) is ignored. No cookies or storage are used, and caches still work because page caches ignore UTM parameters.
-- **Site Health:** a clash check warns if a page, post or term has the `qr` slug, or if another rewrite rule matches `qr/…`. It also checks that a test request to `/qr/<missing>` returns the plugin's 404 (it carries an `X-Honeill-QR` header), and not a cached 200 or the web server's own 404.
+- **Site Health:** says first if the database refused the table for scan counts. Then a clash check warns if a page, post or term has the `qr` slug, or if another rewrite rule matches `qr/…`. It also checks that a test request to `/qr/<missing>` returns the plugin's 404 (it carries an `X-Honeill-QR` header), and not a cached 200 or the web server's own 404.
 
 ## Reporting (F11)
 

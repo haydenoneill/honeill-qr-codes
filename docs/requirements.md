@@ -1,6 +1,6 @@
 # HONeill QR Codes: requirements
 
-- **Stage:** Released (0.1.1) · **Requirements approved:** 2026-12-11 · **Last updated:** 2026-12-23
+- **Stage:** Released (0.1.2) · **Requirements approved:** 2026-12-11 · **Last updated:** 2026-12-23
 - **Decision:** workspace ADR 0012 · **Standard:** WordPress plugin standard
 - **Slug:** `honeill-qr-codes` (provisional until WordPress.org review)
 

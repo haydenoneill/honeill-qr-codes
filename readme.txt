@@ -4,7 +4,7 @@ Tags: qr code, qr code generator, vcard, short links, scan tracking
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.1.1
+Stable tag: 0.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,11 @@ On the Help tab under Tools → HONeill QR Codes: getting started, every setting
 
 == Changelog ==
 
+= 0.1.2 =
+* Fixed: if the site's database refused to create the table for the Diagnostics tab, the plugin took it for made and never tried again. It now tries again after an hour, and the Diagnostics tab says so meanwhile.
+* Fixed: the same for the table that counts scans. Site Health and Diagnostics now say when scans can't be counted for that reason.
+* Fixed: on a site that shows errors on its pages (debug mode), a scan that couldn't be counted could stop the short link from opening.
+
 = 0.1.1 =
 * Tidier: the drawing of a code made in a block or with the shortcode was kept in the database for a week, a row for each. It is now made when it is needed, which takes a few thousandths of a second for a link and about a hundredth for a contact card, and kept in the site's object cache if there is one.
 * Fixed: pressed before the page had finished loading, or with JavaScript off, "Clear diagnostics" went ahead without asking. The question now comes whatever happens.
@@ -176,6 +181,9 @@ On the Help tab under Tools → HONeill QR Codes: getting started, every setting
 * First release: the QR Code block, shortcode and PHP function; ten content types; colours, shapes and logos; SVG and print-quality PNG downloads; a test scan before you print; saved codes with optional scan counting through short links, UTM tags, a Google Analytics event, reports and CSV export; WP-CLI commands; Site Health checks; a Help tab with getting started, every setting explained and troubleshooting.
 
 == Upgrade Notice ==
+
+= 0.1.2 =
+For sites whose database refused the plugin a table. Nothing changes for others.
 
 = 0.1.1 =
 Drawings of codes no longer take up room in the database. Nothing needs doing: every code looks and scans as before.
