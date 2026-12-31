@@ -305,7 +305,7 @@ check('"Show on the website" is only kept for a Wi-Fi code', $save($wifi, 'draft
 unset($_POST, $GLOBALS['can'], $GLOBALS['options']['honeill_qr_log_level'], $GLOBALS['images'], $GLOBALS['documents'], $GLOBALS['cache'], $GLOBALS['saved']);
 
 // Following a short link: honeill_qr_scanned runs once a scan is counted, and only then
-$GLOBALS['wpdb'] = new class { public $prefix = 'wp_'; public $writes = 0; public function prepare($sql) { return $sql; } public function query($sql) { return ++$this->writes; } };
+$GLOBALS['wpdb'] = new class { public $prefix = 'wp_'; public $writes = 0; public function prepare($sql) { return $sql; } public function query($sql) { return ++$this->writes; } public function hide_errors() { return true; } public function show_errors($show) {} };
 $GLOBALS['codes'] = array(5 => (object) array('ID' => 5, 'post_type' => 'honeill_qr', 'post_title' => 'Menu', 'post_status' => 'publish'));
 $GLOBALS['meta'] = array(5 => array('_honeill_qr_type' => 'url', '_honeill_qr_fields' => array('url' => 'https://example.com/menu'), '_honeill_qr_tracked' => '1', '_honeill_qr_slug' => 'menu'));
 $GLOBALS['cache'] = array('honeill_qr' => array('slug_menu' => 5));
@@ -329,6 +329,36 @@ check('a HEAD request and a link preview are sent on, but neither counted nor an
 $GLOBALS['codes'][5]->post_status = 'draft';
 check('a code that was taken offline leads nowhere, though the cache still has its number', $follow('GET', 'iPhone') === array(false, 0, array()));
 unset($GLOBALS['wpdb'], $GLOBALS['codes'], $GLOBALS['meta'], $GLOBALS['cache']);
+
+// The table for scan counts is only noted as made when it is there
+function dbDelta($sql) {}
+function update_option($k, $v, $autoload = null) { $GLOBALS['options'][$k] = $v; return true; }
+function delete_option($k) { unset($GLOBALS['options'][$k]); return true; }
+$GLOBALS['wpdb'] = new class {
+    public $prefix = 'WP_';
+    public $last_error = 'CREATE command denied';
+    public $there = false;
+    public $noted = array();
+    public $shown = true;
+    public $printed = 0; // how often WordPress would have put an error on the page
+    public function get_charset_collate() { return ''; }
+    public function hide_errors() { return $this->show_errors(false); }
+    public function show_errors($show = true) { $was = $this->shown; $this->shown = $show; return $was; }
+    public function query($sql) { $this->printed += (int) $this->shown; return false; }
+    public function esc_like($s) { return $s; }
+    public function prepare($sql, ...$args) { return vsprintf(str_replace(array('%s', '%i'), array("'%s'", '%s'), $sql), $args); }
+    public function get_var($sql) { return $this->there || strpos($sql, '_log') !== false ? strtolower(explode("'", $sql)[1]) : null; } // a Windows server answers in lower case
+    public function insert($table, $row) { $this->noted[] = $row['code']; return 1; }
+};
+$GLOBALS['transients'] = array();
+honeill_qr_install_scans();
+check('a table that the database refused isn\'t noted as made, and Diagnostics says so', get_option('honeill_qr_scans_db') === false && in_array('honeill_qr_scans_refused', $GLOBALS['transients'], true) && $GLOBALS['wpdb']->noted === array('scans_table'));
+honeill_qr_count_scan(7);
+check('a scan that can\'t be counted puts no error on the page, which would stop the redirect', array($GLOBALS['wpdb']->printed, $GLOBALS['wpdb']->shown) === array(0, true));
+$GLOBALS['wpdb']->there = true;
+honeill_qr_install_scans();
+check('once it can be made, it is noted', get_option('honeill_qr_scans_db') === HONEILL_QR_SCANS_DB);
+unset($GLOBALS['wpdb'], $GLOBALS['options']['honeill_qr_scans_db'], $GLOBALS['options']['honeill_qr_log_db']);
 
 // The library's own check stops the whole request on a PHP older than it accepts, so the header, the guard and the notice have to name the same version
 $main = (string) file_get_contents(HONEILL_QR_FILE);
